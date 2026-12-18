@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/spartand0/OBV-Spar/actions/workflows/ci.yml"><img alt="Compiler tests" src="https://github.com/spartand0/OBV-Spar/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="https://github.com/spartand0/OBV-Spar/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/spartand0/OBV-Spar?color=62e7c5&amp;label=release"></a>
+  <a href="https://github.com/spartand0/OBV-Spar/releases/tag/v0.8.0"><img alt="Release v0.8.0" src="https://img.shields.io/badge/release-v0.8.0-62e7c5"></a>
   <a href="#quickstart"><img alt="Node 22 and 24" src="https://img.shields.io/badge/node-22%20%7C%2024-afa2ff"></a>
   <a href="#license"><img alt="License AGPL v3" src="https://img.shields.io/badge/compiler-AGPL--3.0-62e7c5"></a>
 </p>
