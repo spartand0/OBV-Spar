@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="296" viewBox="0 0 1200 296" role="img" aria-labelledby="title desc">
+  <title id="title">Obv-Spar</title>
+  <desc id="desc">Two different implementations, a formula and a table, converge on one identical signed package.</desc>
+  <defs>
+    <radialGradient id="glow"><stop stop-color="#153942"/><stop offset="1" stop-color="#0b1020"/></radialGradient>
+    <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1" fill="#a2c2f8" opacity=".16"/></pattern>
+    <linearGradient id="stroke"><stop stop-color="#ad9aff"/><stop offset="1" stop-color="#63f5ce"/></linearGradient>
+  </defs>
+  <rect width="1200" height="296" fill="#0b1020" rx="18"/>
+  <ellipse cx="964" cy="144" rx="232" ry="145" fill="url(#glow)"/>
+  <rect x="480" y="8" width="710" height="280" fill="url(#dots)"/>
+  <g font-family="Helvetica,Arial,sans-serif">
+    <g transform="translate(49,95)" stroke-linejoin="round" stroke-width="13" fill="none">
+      <path d="M48 6 8 29v45l23 13 47-76" stroke="#a696ff"/>
+      <path d="M55 96 96 73V28L73 15 26 91" stroke="#5cfad1"/>
+    </g>
+    <text x="169" y="168" font-weight="700" letter-spacing="-4" font-size="76" fill="#f6f8ff">Obv-Spar</text>
+    <text x="54" y="232" font-weight="500" font-size="23" fill="#c7d2ee">Ship the result. Keep the source.</text>
+  </g>
+  <g font-family="Menlo,Consolas,monospace" font-size="15" font-weight="bold" letter-spacing="2">
+    <text x="55" y="65" fill="#69f2d2">JS + TS  /  OFFLINE COMPILER</text>
+    <g stroke="#574e88" stroke-width="1.5" fill="#141934">
+      <rect x="576" y="47" width="183" height="76" rx="13"/>
+      <rect x="576" y="173" width="183" height="76" rx="13"/>
+    </g>
+    <path d="M759 85 H799 C860 85 825 148 894 148 H972 M759 211 H799 C860 211 825 148 894 148" stroke="url(#stroke)" stroke-width="3" fill="none"/>
+    <g fill="#c3b6ff">
+      <circle cx="759" cy="85" r="5"/><circle cx="759" cy="211" r="5"/>
+      <text x="636" y="91">FORMULA</text><text x="636" y="217">TABLE</text>
+    </g>
+    <g stroke="#b4a4ff" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M594 93 L604 83 L611 88 L622 73 M616 73 H622 V79"/>
+      <path d="M597 200h24v22h-24z M597 207h24 M597 215h24 M605 200v22"/>
+    </g>
+    <circle cx="893" cy="148" r="16" fill="#122030" stroke="#6af7d5" stroke-width="2"/>
+    <path d="M886 144h14m-14 8h14" stroke="#6af7d5" stroke-width="3"/>
+    <g stroke="#64f2cd" stroke-linejoin="round" stroke-width="3">
+      <path d="M974 113 1034 81 1094 113 1034 146Z" fill="#27685d"/>
+      <path d="M974 113v67l60 34v-68z" fill="#193847"/>
+      <path d="M1094 113v67l-60 34v-68z" fill="#155047"/>
+      <path d="M1004 97 1064 129v27" fill="none"/>
+    </g>
+    <text x="1034" y="250" text-anchor="middle" fill="#68f9d4">SAME BYTES</text>
+  </g>
+</svg>

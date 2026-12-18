@@ -1,0 +1,71 @@
+{
+  "name": "obv-spar",
+  "version": "0.8.0",
+  "description": "Offline JavaScript and TypeScript compiler that keeps selected source code off client machines by replacing it with verified results. Includes signed builds and disclosure checks.",
+  "license": "AGPL-3.0-only",
+  "engines": {
+    "node": ">=22"
+  },
+  "main": "./src/index.cjs",
+  "bin": {
+    "obv-spar": "./src/cli.cjs"
+  },
+  "files": [
+    "rust/*.rs",
+    "rust/Cargo.*",
+    "src",
+    "examples",
+    "README.md",
+    "ci/release.sh",
+    "ci/README.md",
+    "POLICY.md",
+    "LICENSE",
+    "ADDITIONAL-PERMISSION.md",
+    "docs"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.cjs",
+    "bench": "node test/benchmark.cjs",
+    "bench:policy": "node test/bench-private.cjs",
+    "quick": "node --no-lazy --no-flush-bytecode --no-addons test/quick.cjs",
+    "demo": "node src/cli.cjs demo",
+    "doctor": "node src/cli.cjs doctor",
+    "test:package": "sh test/pack.sh",
+    "test:rust": "cargo test --offline --locked --manifest-path rust/Cargo.toml"
+  },
+  "dependencies": {
+    "acorn": "8.19.2",
+    "acorn-walk": "8.3.5",
+    "esbuild": "0.28.2"
+  },
+  "types": "./src/index.d.cts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.cts",
+      "default": "./src/index.cjs"
+    },
+    "./model": {
+      "types": "./src/model.d.cts",
+      "default": "./src/model.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "homepage": "https://github.com/spartand0/OBV-Spar#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/spartand0/OBV-Spar.git"
+  },
+  "bugs": {
+    "url": "https://github.com/spartand0/OBV-Spar/issues"
+  },
+  "keywords": [
+    "javascript",
+    "typescript",
+    "compiler",
+    "offline",
+    "code-signing",
+    "source-protection",
+    "nodejs",
+    "rust"
+  ]
+}

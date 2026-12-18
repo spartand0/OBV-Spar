@@ -1,0 +1,33 @@
+{
+  "private": ["vendor"],
+  "forbid": [
+    "labBench",
+    "debugTuning",
+    "Math.pow",
+    "Math.cos",
+    "factory-drift-82"
+  ],
+  "modules": [
+    {
+      "file": "vendor/tuning.ts",
+      "functions": {
+        "severity": [
+          ["pump", "motor", "turbine", "valve", "kiln"],
+          {
+            "min": 0,
+            "max": 2
+          },
+          {
+            "min": 0,
+            "max": 8191
+          }
+        ]
+      }
+    }
+  ],
+  "customers": {
+    "demo": {
+      "expose": ["inspect"]
+    }
+  }
+}

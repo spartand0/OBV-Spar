@@ -1,0 +1,22 @@
+{
+  "private": ["./vendor"],
+  "forbid": [
+    "INTERNAL_BENCH_V7",
+    "vendor_first_strike",
+    "vendor_cutoff",
+    "vendor_idle",
+    "factory-lab-only",
+    "factoryDiagnostics",
+    "Math.sin",
+    "Math.pow"
+  ],
+  "modules": [
+    {
+      "file": "./vendor/tuning.ts",
+      "functions": {
+        "adjust": [{ "min": 0, "max": 1023 }, ["compact", "wide"]]
+      },
+      "machines": { "monitor": ["tick", "overload", "reset"] }
+    }
+  ]
+}

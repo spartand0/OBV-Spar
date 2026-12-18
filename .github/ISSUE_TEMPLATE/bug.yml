@@ -1,0 +1,26 @@
+name: Report a bug
+description: Show a build error or a difference between the source and the delivery.
+body:
+  - type: markdown
+    attributes:
+      value: "Use synthetic inputs. Remove customer names, credentials, private modules and build receipts before sharing."
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: Include the commands and a small public example we can run.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual results
+      description: What should have happened? What did the compiler or the application do?
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Build and runtime environment
+      description: Include the output of obv-spar doctor, your build mode and any differences on the target machine.
+      render: text

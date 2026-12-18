@@ -1,0 +1,17 @@
+name: Suggest a use case
+description: Describe a deployment, policy or framework that Obv-Spar could support.
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What do you want to ship?
+      description: Please use fictional data and describe the runtime your customer has.
+    validations:
+      required: true
+  - type: textarea
+    id: contract
+    attributes:
+      label: What may the customer learn?
+      description: Include a small example of the inputs, outputs and any information you want to keep private.
+    validations:
+      required: true

@@ -1,0 +1,55 @@
+{
+  "private": ["vendor"],
+  "forbid": [
+    "labBench",
+    "debugTuning",
+    "Math.pow",
+    "Math.cos",
+    "factory-drift-82"
+  ],
+  "modules": [
+    {
+      "file": "vendor/tuning.ts",
+      "functions": {
+        "severity": [
+          ["pump", "motor", "turbine", "valve", "kiln"],
+          {
+            "min": 0,
+            "max": 2
+          },
+          {
+            "min": 0,
+            "max": 8191
+          }
+        ]
+      }
+    }
+  ],
+  "disclosure": [
+    {
+      "export": "inspect",
+      "cases": [
+        {
+          "args": ["pump", 0, 0],
+          "secret": "low"
+        },
+        {
+          "args": ["pump", 0, 4000],
+          "secret": "normal"
+        },
+        {
+          "args": ["pump", 0, 7000],
+          "secret": "elevated"
+        },
+        {
+          "args": ["pump", 0, 8191],
+          "secret": "high"
+        },
+        {
+          "args": ["motor", 0, 8191],
+          "secret": "critical"
+        }
+      ]
+    }
+  ]
+}

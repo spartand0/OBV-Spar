@@ -1,0 +1,12 @@
+{
+  "private": ["vendor"],
+  "forbid": ["DEMO_PRIVATE_DIAGNOSTICS", "internalDiagnostics", "Math.floor"],
+  "modules": [
+    {
+      "file": "vendor/fees.ts",
+      "functions": {
+        "fee": [{ "min": 0, "max": 15 }]
+      }
+    }
+  ]
+}

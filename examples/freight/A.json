@@ -1,0 +1,23 @@
+{
+  "private": ["vendor"],
+  "forbid": ["testPier", "traceCosts", "Math.pow", "Math.sin", "audit-dock-97"],
+  "modules": [
+    {
+      "file": "vendor/rates.js",
+      "functions": {
+        "rate": [
+          ["air", "road", "rail", "sea"],
+          ["local", "coast", "inland"],
+          {
+            "min": 0,
+            "max": 2
+          },
+          {
+            "min": 0,
+            "max": 4095
+          }
+        ]
+      }
+    }
+  ]
+}

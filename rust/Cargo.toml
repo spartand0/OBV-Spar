@@ -1,0 +1,9 @@
+[package]
+name = "obv-spar"
+version = "0.8.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+publish = false
+[[bin]]
+name = "obv-spar"
+path = "main.rs"
