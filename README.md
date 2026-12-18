@@ -10,7 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="#quickstart"><b>Quickstart</b></a> ·
+  <a href="https://github.com/spartand0/OBV-Spar/releases/download/v0.8.0/quote-demo.zip"><b>Try the demo ↓</b></a> ·
+  <a href="#quickstart">Quickstart</a> ·
   <a href="POLICY.md">Write a policy</a> ·
   <a href="docs/guide.md">Integration guide</a> ·
   <a href="ci/README.md">Ship from CI</a> ·
@@ -49,7 +50,19 @@ quote(6) → {"cents":150}
 
 ## Quickstart
 
-Try it with **Node.js 22 or 24**. The demo needs no Rust toolchain, account, API key or activation server.
+### Run the client with no install
+
+[Download the 2.2 KB demo](https://github.com/spartand0/OBV-Spar/releases/download/v0.8.0/quote-demo.zip), unzip it and open the `quote-demo` folder. All you need is **Node.js 22 or 24**.
+
+```sh
+node -p "require('./client').quote(6)"
+```
+
+The answer is `{ cents: 150 }`. Open `client/index.cjs` and see what you can reconstruct. [Release checksums](https://github.com/spartand0/OBV-Spar/releases/download/v0.8.0/SHA256SUMS)
+
+### Reproduce both builds
+
+Run the experiment locally. It needs no Rust toolchain, account, API key or activation server.
 
 ```sh
 git clone https://github.com/spartand0/OBV-Spar.git
@@ -131,7 +144,7 @@ Run `npm test`, `npm run test:rust` and `npm run test:package` for regression, c
 
 Have a rule that is tricky to express as a finite contract? [Open an issue](https://github.com/spartand0/OBV-Spar/issues/new/choose) with a small synthetic example and the result you expect. Please keep customer code, signing keys and private reports out of public issues.
 
-If the experiment helped you decide what to ship, **star Obv-Spar** so other developers can find it.
+If this experiment helped you decide what to ship, **star Obv-Spar** or [share the challenge](https://github.com/spartand0/OBV-Spar/blob/main/.github/challenge.png) with a friend.
 
 ## License
 
