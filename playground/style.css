@@ -3,8 +3,8 @@
   src: url(inter.woff2);
 }
 @font-face {
-  font-family: Space;
-  src: url(space-grotesk.woff2);
+  font-family: Manrope;
+  src: url(manrope.woff2);
 }
 @font-face {
   font-family: Jet;
@@ -28,7 +28,7 @@
   --blue: #89baff;
   --pink: #e8a3f3;
   --mono: Jet, monospace;
-  --heading: Space, Inter, sans-serif;
+  --heading: Manrope, Inter, sans-serif;
   --editor: clamp(314px, 41vh, 570px);
 }
 :root.light {
@@ -966,11 +966,6 @@ dialog::backdrop {
 @keyframes spin {
   to {
     transform: rotate(360deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  * {
-    animation: none !important;
   }
 }
 .checklist {

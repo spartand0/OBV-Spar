@@ -57,6 +57,8 @@ quote(6) → {"cents":150}
 
 You can also [build a Node module](https://spartand0.github.io/OBV-Spar/#node). Native dependencies run on the target host. Bundle mode keeps implementation logic visible. See the [playground guide](https://github.com/spartand0/OBV-Spar/tree/main/playground) for supported workflows.
 
+[![Obv-Spar playground with a TypeScript pricing function, compiled JavaScript and matching results for all 16 inputs](.github/playground.png)](https://spartand0.github.io/OBV-Spar/)
+
 ### Run the client with no install
 
 [Download the 2.2 KB demo](https://github.com/spartand0/OBV-Spar/releases/download/v0.8.0/quote-demo.zip), unzip it and open the `quote-demo` folder. All you need is **Node.js 22 or 24**.

@@ -1,5 +1,10 @@
+import { illuminate } from './scene'
 import {
   createIcons,
+  Pause,
+  Maximize2,
+  Minimize2,
+  LockKeyhole,
   CodeXml,
   GitMerge,
   BookOpen,
@@ -41,10 +46,15 @@ import { editor } from './editor'
 import { request, start, cancel } from './runner'
 import { sign, verify, download, zip } from './package'
 const $ = (id) => document.getElementById(id)
+const scene = illuminate($('scene'))
 const icons = () =>
   createIcons({
     nameAttr: 'data-icon',
     icons: {
+      Pause,
+      Maximize2,
+      Minimize2,
+      LockKeyhole,
       CodeXml,
       GitMerge,
       BookOpen,
@@ -180,6 +190,7 @@ function rightTab(manifest) {
   out.measure()
 }
 function info() {
+  $('minify').setAttribute('aria-checked', String($('compact').checked))
   updateRange()
   const bundle = ['bundle', 'node'].includes(val('kind')),
     machine = val('kind') === 'machine'
@@ -218,7 +229,7 @@ function info() {
       'intro',
       bundle
         ? 'Bundle your module. Review which logic remains visible.'
-        : 'Keep your logic private. See exactly what ships.',
+        : 'Compile JavaScript and TypeScript locally in your browser.',
     )
   text(
     'domainTitle',
@@ -315,6 +326,8 @@ function message(title, body, bad = false) {
   icons()
 }
 function running(on) {
+  document.body.classList.toggle('building', on)
+  if (on) scene.pulse()
   busy = on
   text(
     'runLabel',
@@ -393,6 +406,12 @@ async function run() {
         'Source changed during compilation. Compile again to use the latest version.',
       )
     job = { report, pkg, spec, alternate }
+    document.querySelector('.bench-frame').classList.remove('built')
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() =>
+        document.querySelector('.bench-frame').classList.add('built'),
+      ),
+    )
     if (report.node && !challenge)
       text('intro', 'Review the compiled module here. Run native APIs in Node.')
     $('copy').disabled = false
@@ -505,12 +524,22 @@ function renderTest() {
           el.setAttribute('aria-label', label + (el === range ? ' slider' : ''))
           row.append(el)
         }
+        const fill = () => {
+          const pct =
+            d.max === d.min
+              ? 100
+              : ((Number(range.value) - d.min) * 100) / (d.max - d.min)
+          range.style.setProperty('--pct', pct + '%')
+        }
+        fill()
         range.oninput = () => {
           num.value = range.value
+          fill()
           probe()
         }
         num.oninput = () => {
           range.value = num.value
+          fill()
           probe()
         }
         params.push(() => (num.value === '' ? null : Number(num.value)))
@@ -610,8 +639,38 @@ for (const id of [
   }
 }
 click('close', () => $('modal').close())
+function animationLabel(paused) {
+  const label = paused ? 'Play animation' : 'Pause animation'
+  $('animate').title = label
+  $('animate').setAttribute('aria-label', label)
+  $('animate').innerHTML = icon(paused ? 'Play' : 'Pause')
+  icons()
+}
+animationLabel(scene.paused)
+show('animate', !$('scene').hidden)
+$('scene').addEventListener('motionchange', () => animationLabel(scene.paused))
+click('animate', () => animationLabel(scene.toggle()))
+click('focusMode', () => {
+  const focused = document.body.classList.toggle('focused')
+  const label = focused ? 'Exit focus mode' : 'Focus editors'
+  $('focusMode').title = label
+  $('focusMode').setAttribute('aria-label', label)
+  $('focusMode').innerHTML = icon(focused ? 'Minimize2' : 'Maximize2')
+  icons()
+  src.measure()
+  out.measure()
+  window.scrollTo({ top: 0, behavior: 'instant' })
+})
+document.querySelector('.flow').onclick = run
+click('minify', () => {
+  $('compact').checked = !$('compact').checked
+  changed()
+  info()
+  if (!busy) run()
+})
 click('theme', () => {
   const light = document.documentElement.classList.toggle('light')
+  scene.redraw()
   $('theme').innerHTML = icon(light ? 'Moon' : 'Sun')
   icons()
 })
@@ -630,7 +689,10 @@ $('file').onchange = async () => {
   await readModules(files)
 }
 document.addEventListener('keydown', (e) => {
-  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !$('modal').open) {
+  if ($('modal').open || e.defaultPrevented) return
+  if (e.key === 'Escape' && document.body.classList.contains('focused'))
+    $('focusMode').click()
+  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
     e.preventDefault()
     run()
   }
@@ -828,14 +890,17 @@ function route() {
   show('openFile', !challenge)
   show('out', true)
   show('message', false)
+  document.body.classList.toggle('comparing', challenge)
   active('navPlay', !challenge)
   active('navChallenge', challenge)
+  text('firstLine', target ? 'Two sources.' : 'Keep the source.')
+  text('secondLine', target ? 'Same bytes?' : 'Ship the result.')
   text('title', target ? 'Source challenge' : 'Compiler playground')
   text(
     'intro',
     target
       ? 'Edit both implementations. Can you make the same client files?'
-      : 'Keep your logic private. See exactly what ships.',
+      : 'Compile JavaScript and TypeScript locally in your browser.',
   )
   text('outputLabel', target ? 'Source B' : 'Client output')
   text('outIcon', target ? 'TS' : 'JS')
@@ -899,6 +964,7 @@ click('guide', () =>
     'Playground guide',
     `
 <p><b>1. Start with an example.</b> Choose Pricing tiers and move the input slider. Edit the rule, then compile again with Ctrl or ⌘ + Enter. Use the upload icon to choose a file or a group of sibling JS and TS modules. Select the entry file if prompted.</p>
+<p><b>Workspace controls.</b> Use the expand arrows for more editor space and press Escape to return. Toggle Minify to rebuild with compact output. Pause the animation with the button above the toolbar.</p>
 <p><b>2. Define your contract.</b> In Policy, choose one exported synchronous function. Set an array of input domains, one per argument. For two inputs, try <code>[["local","express"],{"min":1,"max":20}]</code>. Each output must be a finite number, string, boolean or null. The 262,144-cell limit and time limits apply.</p>
 <p><b>3. Choose an edition.</b> Base uses direct lookups. The Rust editions support projections (A), customer builds and reduced states (B), labeled disclosure probes (C), or a combination (D). Try the sensor example for projections and disclosure. Flags such as <code>OBV_FEATURES.PREMIUM</code> come from Advanced policy.</p>
 <p><b>4. Check what ships.</b> Inspect the output and signed manifest. Use Checks to try a modified file, or Benchmark to measure calls in the sandbox. Download a portable module or a signed demo ZIP.</p>

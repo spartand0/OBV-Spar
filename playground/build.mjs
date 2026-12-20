@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { build } from 'esbuild'
+import { build, transform } from 'esbuild'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 process.chdir(fileURLToPath(new URL('.', import.meta.url)))
@@ -22,7 +22,8 @@ execFileSync('rustc', [
   out + 'compiler.wasm',
 ])
 fs.copyFileSync('node_modules/esbuild-wasm/esbuild.wasm', out + 'esbuild.wasm')
-for (const f of ['inter', 'jetbrains-mono', 'space-grotesk'])
+const fonts = ['inter', 'jetbrains-mono', 'manrope']
+for (const f of fonts)
   fs.copyFileSync(
     'node_modules/@fontsource-variable/' +
       f +
@@ -31,6 +32,17 @@ for (const f of ['inter', 'jetbrains-mono', 'space-grotesk'])
       '-latin-wght-normal.woff2',
     out + f + '.woff2',
   )
+fs.copyFileSync(
+  'node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2',
+  out + 'serif.woff2',
+)
+const css = ['style.css', 'studio.css']
+  .map((f) => fs.readFileSync(f, 'utf8'))
+  .join('\n')
+fs.writeFileSync(
+  out + 'style.css',
+  (await transform(css, { loader: 'css', minify: true })).code,
+)
 const built = await build({
   entryPoints: ['src/app.js', 'src/worker.js'],
   outdir: out,
@@ -50,7 +62,7 @@ const built = await build({
   },
 })
 const notices = new Set(
-  ['inter', 'space-grotesk', 'jetbrains-mono'].map(
+  fonts.map(
     (f) =>
       f +
       '\n' +
@@ -59,6 +71,13 @@ const notices = new Set(
         'utf8',
       ),
   ),
+)
+notices.add(
+  'Instrument Serif\n' +
+    fs.readFileSync(
+      'node_modules/@fontsource/instrument-serif/LICENSE',
+      'utf8',
+    ),
 )
 for (const file of Object.keys(built.metafile.inputs)) {
   const base = file.match(/^(.*node_modules\/(?:@[^/]+\/)?[^/]+)/)?.[1]
@@ -74,8 +93,7 @@ for (const file of Object.keys(built.metafile.inputs)) {
   }
 }
 fs.writeFileSync(out + 'licenses.txt', Array.from(notices).join('\n\n'))
-for (const f of ['index.html', 'style.css', 'mark.svg'])
-  fs.copyFileSync(f, out + f)
+for (const f of ['index.html', 'mark.svg']) fs.copyFileSync(f, out + f)
 fs.writeFileSync(out + '.nojekyll', '')
 const assets = fs.readdirSync(out).filter((x) => !x.startsWith('.'))
 const hash = createHash('sha256')

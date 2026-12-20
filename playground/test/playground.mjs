@@ -92,6 +92,25 @@ try {
   await wait('client', '150')
   await page.evaluate(() => document.fonts.ready)
   await snap('desktop')
+  await click('animate')
+  assert.equal(
+    await find('animate').getAttribute('aria-label'),
+    'Play animation',
+  )
+  await click('animate')
+  await click('focusMode')
+  assert.equal(await find('hero').isVisible(), false)
+  await page.keyboard.press('Escape')
+  assert.equal(await find('hero').isVisible(), true)
+  const originalSize = (await find('out').innerText()).length
+  await click('minify')
+  await result()
+  await wait('client', '150')
+  assert.equal(await find('minify').getAttribute('aria-checked'), 'true')
+  assert((await find('out').innerText()).length < originalSize)
+  await click('minify')
+  await result()
+  await wait('client', '150')
   await find('test').locator('input[type=number]').fill('12')
   await wait('client', '200')
   await click('benchTab')
@@ -241,13 +260,22 @@ try {
   console.log(
     'Passed editions, new source, policy, encapsulation and error recovery',
   )
-  for (const w of [1280, 926, 768, 390, 360]) {
+  for (const w of [1280, 926, 768, 640, 390, 360, 320]) {
     await page.setViewportSize({ width: w, height: w < 700 ? 840 : 870 })
     await page.evaluate(
       () =>
         new Promise((r) =>
           requestAnimationFrame(() => requestAnimationFrame(r)),
         ),
+    )
+    assert(
+      await find('scene').evaluate((c) => {
+        const ctx = c.getContext('2d')
+        return (
+          ctx.getImageData(c.width * 0.6, c.height * 0.49, 1, 1).data[3] > 0
+        )
+      }),
+      'Missing graphic at ' + w,
     )
     await snap('size' + w)
     assert(
@@ -257,6 +285,10 @@ try {
       'Overflow at ' + w,
     )
   }
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.waitForFunction(
+    () => document.getElementById('animate').title === 'Play animation',
+  )
   await click('theme')
   await snap('light')
   await click('guide')
@@ -277,7 +309,7 @@ try {
   await wait('client', '1275')
   assert.deepEqual(logs, [])
   console.log(
-    'Passed five viewport widths, theme toggle, guide and offline reload',
+    'Passed seven viewport widths, motion controls, focus mode, minify, theme toggle, guide and offline reload',
   )
 } catch (e) {
   console.log(
