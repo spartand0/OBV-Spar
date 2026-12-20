@@ -25,7 +25,7 @@
 
 You sell team licenses for up to 20 people. Every fifth seat is free. Your customer runs their own server and cannot call your pricing API. They need a working `quote(seats)` function.
 
-[Try the pricing rule](https://spartand0.github.io/OBV-Spar/#playground). Move from four seats to five. Both cost **$48**. Change the rate in TypeScript and watch all 20 prices rebuild. **View JS** opens the exact module you can download.
+[Try the pricing rule](https://spartand0.github.io/OBV-Spar/#playground). Tap **8** on the calculator to print an $84 quote. Move the slider from four seats to five. Both cost **$48**. Change the rate in TypeScript and watch all 20 prices rebuild. **View JS** opens the exact module you can download.
 
 With `--outcomes-only`, Obv-Spar evaluates each allowed input, emits a fresh lookup module and checks it against the original. You can ship the module without the formula, build tools or a runtime service. A minifier keeps the calculation in the code your customer receives.
 

@@ -46,7 +46,10 @@ const dest =
   process.env.PLAY_URL ||
   'http://127.0.0.1:' + server.address().port + '/OBV-Spar/?offline'
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+const page = await browser.newPage({
+  hasTouch: true,
+  viewport: { width: 1440, height: 900 },
+})
 const logs = []
 page.on('pageerror', (e) => logs.push(e.message))
 page.on('console', (m) => {
@@ -117,9 +120,78 @@ try {
   await page.evaluate(() => document.fonts.ready)
   await wait('amount', '$60')
   await wait('status', 'All 20 prices match')
+  const key = (name) => page.locator('[data-key="' + name + '"]')
+  const padKey = async (name) => {
+    await key(name).hover({ force: true })
+    await key(name).click()
+  }
+  await page.waitForFunction(
+    () => document.querySelector('.device').getAnimations().length > 0,
+  )
+  await padKey('8')
+  await wait('readout', '$84')
+  await wait('amount', '$84')
+  assert.equal(await find('seats').inputValue(), '8')
+  await padKey('print')
+  await page.waitForFunction(
+    () => {
+      const transform = getComputedStyle(
+        document.querySelector('#ticket'),
+      ).transform
+      return transform !== 'none' && new DOMMatrix(transform).m42 > 20
+    },
+    null,
+    { timeout: 3500 },
+  )
+  await click('motion')
+  assert.equal(
+    await find('motion').getAttribute('aria-label'),
+    'Play calculator animation',
+  )
+  const artAnimations = () =>
+    page
+      .locator('.machine')
+      .evaluate((el) => el.getAnimations({ subtree: true }).length)
+  assert.equal(await artAnimations(), 0)
+  await padKey('20')
+  await padKey('+')
+  await wait('readout', '$192')
+  await padKey('−')
+  await wait('paperSeats', '19 SEATS')
+  await key('8').press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await wait('paperSeats', '5 SEATS')
+  await wait('amount', '$48')
+  await padKey('C')
+  await wait('amount', '$60')
+  await click('motion')
+  await page.waitForFunction(
+    () => document.querySelector('.device').getAnimations().length > 0,
+  )
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.waitForFunction(() =>
+    document.querySelector('.illustration').classList.contains('still'),
+  )
+  assert.equal(await artAnimations(), 0)
+  await padKey('7')
+  await wait('amount', '$72')
+  assert.equal(await artAnimations(), 0)
+  await padKey('C')
+  await page.mouse.move(0, 0)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.waitForFunction(
+    () => document.querySelector('.device').getAnimations().length > 0,
+  )
+  console.log(
+    'Verified moving paper, keypad, shared slider, pause, keyboard and reduced motion',
+  )
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
   if (process.env.SNAP) {
     await page.setViewportSize({ width: 1440, height: 1055 })
-    await page.screenshot({ path: '../.scratch/pricing.png' })
+    await page.screenshot({
+      path: '../.scratch/pricing.png',
+      animations: 'disabled',
+    })
   }
   for (const width of [1280, 926, 768, 640, 390, 360, 320]) {
     await page.setViewportSize({ width, height: 850 })
@@ -129,6 +201,21 @@ try {
       ),
       'Pricing page overflow at ' + width,
     )
+    if (width === 390) {
+      await page.evaluate(() =>
+        window.scrollTo({ top: 0, behavior: 'instant' }),
+      )
+      const hit = await key('10').boundingBox()
+      await page.touchscreen.tap(hit.x + hit.width / 2, hit.y + hit.height / 2)
+      await wait('amount', '$96')
+      const clear = await key('C').boundingBox()
+      await page.touchscreen.tap(
+        clear.x + clear.width / 2,
+        clear.y + clear.height / 2,
+      )
+      await wait('paperSeats', '6 SEATS')
+      await page.mouse.move(0, 0)
+    }
     if (width === 390 || width === 768) await snap('pricing' + width)
   }
   await page.setViewportSize({ width: 1440, height: 900 })

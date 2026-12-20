@@ -22,7 +22,7 @@ execFileSync('rustc', [
   out + 'compiler.wasm',
 ])
 fs.copyFileSync('node_modules/esbuild-wasm/esbuild.wasm', out + 'esbuild.wasm')
-const fonts = ['inter', 'jetbrains-mono', 'manrope', 'space-grotesk']
+const fonts = ['inter', 'jetbrains-mono', 'manrope', 'caveat']
 for (const f of fonts)
   fs.copyFileSync(
     'node_modules/@fontsource-variable/' +

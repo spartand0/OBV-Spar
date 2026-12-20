@@ -2,7 +2,9 @@
 
 [Try the pricing rule](https://spartand0.github.io/OBV-Spar/) · [Advanced editor](https://spartand0.github.io/OBV-Spar/editor.html) · [Try a Node module](https://spartand0.github.io/OBV-Spar/editor.html#node)
 
-A customer needs offline prices for teams of 1 to 20 people. The example charges $12 per seat and gives every fifth seat away free. Move the slider from four to five seats and the total stays at $48. Edit the rate to rebuild automatically. **View JS** opens the actual module and lets you download it. The client can read every price.
+A customer needs offline prices for teams of 1 to 20 people. The example charges $12 per seat and gives every fifth seat away free. Tap **8** on the calculator for an $84 quote. The orange key replays the receipt. The slider controls the same seat count. Move from four to five seats and the total stays at $48. Edit the rate to rebuild automatically. **View JS** opens the actual module and lets you download it. The client can read every price.
+
+Pause the animation with the round button next to the calculator. The page honors reduced motion. You can also tab to the keypad, move between keys with the arrow keys and select one with Enter.
 
 The simple playground expects a synchronous function named `quote` that takes one integer from 1 through 20 and returns a number. Each edit replaces the previous result once the compiler verifies the new module. Use the advanced editor for other contracts.
 

@@ -90,11 +90,26 @@
           <div class="eyebrow">
             <i></i> JavaScript &amp; TypeScript compiler
           </div>
-          <h1>Ship the answers.<br /><em>Keep the formula.</em></h1>
+          <h1>
+            Ship the answers.<br /><em
+              >Keep the
+              <span class="inked"
+                >formula.<svg
+                  class="stroke"
+                  viewBox="0 0 248 21"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    pathLength="1"
+                    d="M3 15Q94 -1 242 6Q129 6 51 18"
+                  /></svg></span
+            ></em>
+          </h1>
           <p>
             A customer needs offline quotes for teams of 1 to 20 people.
-            Obv-Spar runs your pricing rule in CI and builds a JavaScript
-            module from those 20 prices.
+            Obv-Spar runs your pricing rule in CI and builds a JavaScript module
+            from those 20 prices.
           </p>
           <div class="actions">
             <a class="button" href="#playground"
@@ -105,7 +120,18 @@
             ></a>
           </div>
         </div>
-        <div class="illustration" aria-hidden="true"><!-- machine --></div>
+        <div class="illustration">
+          <!-- machine -->
+          <button
+            id="motion"
+            aria-label="Pause calculator animation"
+            title="Pause calculator animation"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 6v12m8-12v12" />
+            </svg>
+          </button>
+        </div>
       </section>
       <section id="playground" aria-labelledby="tryHeading">
         <div class="section-head">
@@ -134,6 +160,9 @@
               </button>
             </div>
             <div id="rule"></div>
+            <span class="transfer" aria-hidden="true"
+              ><svg><use href="#right" /></svg
+            ></span>
           </section>
           <section class="customer">
             <div class="panel-head">
@@ -185,9 +214,9 @@
           <div class="eyebrow"><i></i> How it works</div>
           <h2 id="howHeading">From your build to <em>their server.</em></h2>
           <p>
-            Your customer has root access. They can read every file you
-            deliver. Running the original function during your build lets
-            you leave it off their server.
+            Your customer has root access. They can read every file you deliver.
+            Running the original function during your build lets you leave it
+            off their server.
           </p>
           <a
             href="https://github.com/spartand0/OBV-Spar/blob/main/POLICY.md#outcomes-only"

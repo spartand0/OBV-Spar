@@ -1,3 +1,4 @@
+import { calculator } from './calculator'
 import { editor } from './editor'
 import { request } from './runner'
 import { download } from './package'
@@ -37,7 +38,8 @@ const source = editor($('rule'), 'Your TypeScript pricing rule', () =>
   schedule(350),
 )
 
-function update() {
+const showQuote = calculator($('seats'), update)
+function update(key) {
   const n = Number($('seats').value)
   const value = report?.series[n - 1]
   $('seatCount').textContent = n
@@ -52,6 +54,7 @@ function update() {
   $('paperSeats').textContent = n === 1 ? '1 SEAT' : n + ' SEATS'
   $('paperPrice').textContent = receipt
   $('paperPrice').setAttribute('font-size', Math.min(17, 126 / receipt.length))
+  showQuote(!!report, key)
 }
 function status(state, text) {
   $('status').className = state
@@ -90,7 +93,7 @@ async function compile() {
         'Export quote(seats) and return a number for every seat count from 1 to 20.',
       )
     report = result
-    update()
+    update('build')
     $('inspect').disabled = false
     status('ok', 'All 20 prices match the original function')
   } catch (e) {
@@ -103,7 +106,7 @@ async function compile() {
     }
   }
 }
-$('seats').oninput = update
+$('seats').oninput = () => update()
 $('restore').onclick = () => {
   $('seats').value = 6
   source.set(original)

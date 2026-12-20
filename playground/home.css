@@ -761,7 +761,7 @@ dialog .button {
     max-width: 520px;
   }
   .illustration {
-    width: min(88%, 350px);
+    width: min(100%, 360px);
     margin: auto;
   }
   .eyebrow {
@@ -886,5 +886,299 @@ dialog .button {
   a,
   button {
     transition: none;
+  }
+}
+
+/* The small paper annotation, title ink and calculator belong to one scene. */
+@font-face {
+  font-family: Caveat;
+  src: url(caveat.woff2);
+  font-weight: 400 700;
+  font-display: swap;
+}
+.inked {
+  position: relative;
+  white-space: nowrap;
+}
+h1 svg.stroke {
+  position: absolute;
+  width: 100%;
+  height: 0.22em;
+  left: 0;
+  bottom: 0.035em;
+  z-index: -1;
+  stroke: #ffbf46;
+  stroke-width: 4.4;
+  pointer-events: none;
+}
+.stroke path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.intro {
+  margin-bottom: 2px;
+}
+.intro p {
+  margin-top: 29px;
+}
+.illustration::before {
+  background:
+    radial-gradient(circle, #9e8fde70 1px, transparent 1.15px) 0 0/15px 15px,
+    radial-gradient(ellipse, #dbd2ffbd 9%, #f0edff80 53%, transparent 71%);
+  mask-image: radial-gradient(ellipse, #000 30%, transparent 72%);
+}
+.machine {
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+#motion {
+  right: 1%;
+  bottom: 0;
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid #d5d0e0;
+  color: #68627a;
+  background: #ffffff8f;
+}
+#motion svg {
+  stroke-width: 3;
+}
+#motion:hover {
+  background: white;
+  border-color: #9284c6;
+  color: var(--accent);
+}
+.device,
+.cast,
+.stars path,
+.rays path {
+  transform-origin: center;
+  transform-box: fill-box;
+}
+.device {
+  transform-box: view-box;
+  animation: hoverMachine 4.6s ease-in-out infinite;
+}
+.cast {
+  animation: shadowShift 4.6s ease-in-out infinite;
+}
+.cursor {
+  animation: cursor 1.35s steps(2) infinite;
+}
+.power {
+  animation: glow 2s ease-in-out infinite;
+}
+.stars path {
+  animation: sparkle 3s ease-in-out infinite;
+}
+.stars path + path {
+  animation-delay: -1.6s;
+}
+.tapNote path {
+  stroke-dasharray: 280;
+  stroke-dashoffset: 0;
+}
+.tapNote text {
+  letter-spacing: 0;
+}
+.illustration.still * {
+  animation: none !important;
+}
+.illustration:has(.machine:hover) :is(.device, .cast),
+.illustration:has(#pad :focus-visible) :is(.device, .cast) {
+  animation-play-state: paused;
+}
+#pad [role='button'] {
+  cursor: pointer;
+  outline: none;
+  touch-action: manipulation;
+}
+#pad [role='button']:hover > g {
+  filter: brightness(1.07) drop-shadow(0 -1px 3px #e9dbffad);
+}
+#pad [role='button']:focus-visible > g {
+  filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 3px #ffd263);
+}
+#pad text {
+  text-anchor: middle;
+  fill: #201933;
+  stroke: none;
+  font:
+    600 15px Jet,
+    monospace;
+  letter-spacing: -0.05em;
+}
+#pad [data-key='print']:hover > g {
+  filter: brightness(1.09) drop-shadow(0 0 4px #ffd35c);
+}
+.rays,
+.tapNote,
+.stars {
+  pointer-events: none;
+}
+#readout {
+  filter: drop-shadow(0 0 4px #a1ff942e);
+}
+@keyframes hoverMachine {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-0.45deg);
+  }
+  50% {
+    transform: translateY(-11px) rotate(0.85deg);
+  }
+}
+@keyframes shadowShift {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: translateY(3px) scale(0.95);
+    opacity: 0.62;
+  }
+}
+@keyframes sparkle {
+  0%,
+  100% {
+    transform: scale(0.8) rotate(-9deg);
+  }
+  48% {
+    transform: scale(1.2) rotate(12deg);
+  }
+}
+@keyframes glow {
+  50% {
+    filter: drop-shadow(0 0 4px #bcffac);
+    opacity: 0.65;
+  }
+}
+@keyframes cursor {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  51%,
+  100% {
+    opacity: 0.18;
+  }
+}
+@keyframes ink {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes annotate {
+  from {
+    stroke-dashoffset: 280;
+  }
+}
+@keyframes across {
+  from {
+    transform: translateX(-25px);
+  }
+  to {
+    transform: translateX(25px);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.source {
+  position: relative;
+}
+.transfer {
+  position: absolute;
+  right: 0;
+  top: calc(50% + 22px);
+  transform: translate(50%, -50%);
+  z-index: 1;
+  height: 30px;
+  width: 30px;
+  border: 1px solid #d6cee9;
+  border-radius: 50%;
+  background: white;
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+  box-shadow: 0 2px 5px #36284812;
+}
+.transfer svg {
+  width: 16px;
+  height: 16px;
+}
+.quote {
+  background: linear-gradient(116deg, #fefeff, #f5f2ff);
+}
+.button {
+  box-shadow:
+    0 3px 0 #3e289e,
+    0 7px 20px #5635d828,
+    inset 0 1px 0 #ffffff4a;
+}
+.button:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #352194;
+}
+.demo:focus-within {
+  border-color: #b5a7ee;
+  box-shadow: 0 0 0 4px #e2daff73;
+}
+#seats:active::-webkit-slider-thumb {
+  box-shadow: 0 0 0 6px #714ce621;
+}
+#seats:active::-moz-range-thumb {
+  box-shadow: 0 0 0 6px #714ce621;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stroke path {
+    animation: ink 0.72s ease-out 0.22s backwards;
+  }
+  .tapNote path {
+    animation: annotate 0.85s ease-out 0.47s backwards;
+  }
+  .opening {
+    animation: rise 0.42s ease-out both;
+  }
+  .demo:has(.pending) .transfer svg {
+    animation: across 0.75s ease-out infinite;
+  }
+  .demo:has(.ok) .transfer svg {
+    animation: rise 0.32s ease-out both;
+  }
+  details[open] p {
+    animation: rise 0.24s ease-out;
+  }
+  .brand:hover svg {
+    transform: rotate(-9deg) scale(1.08);
+  }
+  .brand svg {
+    transition: transform 0.25s;
+  }
+}
+@media (max-width: 800px) {
+  .transfer {
+    display: none;
+  }
+  #motion {
+    width: 30px;
+    height: 30px;
+  }
+  .intro p {
+    margin-top: 21px;
+  }
+  .tapNote text {
+    font-size: 30px;
   }
 }
