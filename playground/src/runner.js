@@ -1,8 +1,11 @@
 let worker,
   ready,
+  abortStartup,
   counter = 0
 const queue = new Map()
 function stop(msg) {
+  abortStartup?.(msg)
+  abortStartup = null
   worker?.terminate()
   worker = null
   ready = null
@@ -18,19 +21,24 @@ export function cancel() {
 export function start() {
   if (ready) return ready
   worker = new Worker('./worker.js', { type: 'module' })
+  const owner = worker
   ready = new Promise((resolve, reject) => {
     const timeout = setTimeout(() => {
-      stop('Timed out')
-      reject(Error('Could not load compiler. Reload and try again.'))
+      if (owner === worker)
+        stop('Could not load compiler. Reload and try again.')
     }, 60000)
-    worker.onerror = (e) => {
+    abortStartup = (message) => {
       clearTimeout(timeout)
-      const msg = e.message || 'Could not load the browser compiler.'
-      stop(msg)
-      reject(Error(msg))
+      reject(Error(message))
     }
-    worker.onmessage = ({ data }) => {
+    owner.onerror = (e) => {
+      if (owner === worker)
+        stop(e.message || 'Could not load the browser compiler.')
+    }
+    owner.onmessage = ({ data }) => {
+      if (owner !== worker) return
       if (data.ready) {
+        abortStartup = null
         clearTimeout(timeout)
         resolve()
         return

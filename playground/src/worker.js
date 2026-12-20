@@ -40,7 +40,7 @@ const validName = (n) =>
   !['__proto__', 'constructor', 'prototype', '__esModule'].includes(n)
 const checkName = (n) =>
   assert(validName(n), 'Use a valid function export name in Policy.')
-function guest(program, name, isMachine, extras = []) {
+function guest(program, name, isMachine, extras = [], autoSelect = false) {
   const vm = quick.newContext()
   vm.runtime.setMemoryLimit(48 * 1024 * 1024)
   vm.runtime.setMaxStackSize(512 * 1024)
@@ -94,6 +94,17 @@ function guest(program, name, isMachine, extras = []) {
     evaluate(
       'const machine = (' + machine.toString() + ');\n' + program,
     ).dispose()
+    // CommonJS exports are available only after evaluating the module.
+    // Select a unique callable, but never guess between multiple exports.
+    if (autoSelect) {
+      const keys = read(
+        evaluate(
+          'Object.keys(__api).filter(k => typeof __api[k] === "function")',
+        ),
+      )
+      if (Array.isArray(keys) && keys.length === 1 && validName(keys[0]))
+        name = keys[0]
+    }
     const api = Object.create(null)
     for (const k of [name, ...extras]) {
       checkName(k)
@@ -142,6 +153,7 @@ function guest(program, name, isMachine, extras = []) {
     const fn = '__api[' + JSON.stringify(name) + ']'
     return {
       api,
+      name,
       dispose,
       reset() {
         deadline = performance.now() + 4800
@@ -356,13 +368,19 @@ async function build(config) {
   const asCjs = (source) =>
     'var module={exports:{}},exports=module.exports;\n' +
     source +
-    '\nvar __api=module.exports;'
+    '\nvar __api=typeof module.exports==="function"?{default:module.exports}:module.exports;'
   const left = guest(
     linked ? asCjs(source) : await program(source),
     name,
     isMachine,
     extras,
+    !!linked && !projection,
   )
+  if (left.name !== name) {
+    name = left.name
+    if (isMachine) spec.machines = { [name]: domain }
+    else if (!bundle) spec.functions = { [name]: domain }
+  }
   let right
   try {
     let publicSource = source,
@@ -391,7 +409,7 @@ async function build(config) {
         ? await program(delivered)
         : 'var module={exports:{}},exports=module.exports;\n' +
           delivered +
-          '\nvar __api=module.exports;'
+          '\nvar __api=typeof module.exports==="function"?{default:module.exports}:module.exports;'
     right = guest(script, name, isMachine)
     left.reset()
     for (const replay of checks) replay(right.api)

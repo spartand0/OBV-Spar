@@ -326,9 +326,7 @@ function running(on) {
           ? 'Build Node module'
           : 'Compile & run',
   )
-  $('compile').firstElementChild.replaceWith(
-    Object.assign(document.createElement('i'), {}),
-  )
+  $('compile').firstElementChild.replaceWith(document.createElement('i'))
   $('compile').firstElementChild.dataset.icon = on ? 'Square' : 'Play'
   for (const k of ['reset', 'example', 'openFile']) $(k).disabled = on
   icons()
@@ -365,6 +363,7 @@ async function run() {
       throw Error(
         'Compare two self-contained finite rules in the challenge. For Node builds, switch to Playground.',
       )
+    if (id !== runId) return
     const pkg = report.preview
       ? {
           filename: 'index.cjs',
@@ -381,6 +380,7 @@ async function run() {
         }
       : await sign(report, spec)
     let alternate
+    if (id !== runId) return
     if (challenge) {
       const second = await request('challenge', { ...spec, code: out.get() })
       if (second.node)
@@ -913,7 +913,7 @@ function nodePanel() {
  <div class="inline"><div><h3>${r.preview ? 'Node preview · build only' : 'Node bundle · build only'}</h3>
  <p class="hint">${r.preview ? 'This file needs Node. The preview contains compiled source logic. No finite policy or signature was applied.' : 'This bundle retains implementation code. Native APIs and processes run only on a Node host.'}</p></div>
  <div class="row"><button class="btn" id="saveNode">Download .${r.format === 'esm' ? 'mjs' : 'cjs'}</button>${r.preview ? '<button class="btn primary" id="useNode">Use Node mode</button>' : ''}</div></div>
- <div class="hint">${r.modules} local module(s) · External dependencies <code id="deps"></code></div>
+ <div class="hint">${r.modules} local module${r.modules === 1 ? '' : 's'} · External dependencies <code id="deps"></code></div>
  <div id="needs" class="hint"></div></div>`
   text('deps', r.dependencies.join(', ') || 'None detected')
   const native = r.dependencies.some((id) => /^(node:)?child_process$/.test(id))

@@ -216,12 +216,25 @@ try {
   await click('compile')
   await result()
   await wait('client', 'undefined/undefined')
+  for (const source of [
+    'module.exports = { square: n => n*n }',
+    'module.exports = n => n*n',
+  ]) {
+    await edit('src', source)
+    await click('compile')
+    await result()
+    await wait('client', '36')
+  }
   await edit('src', 'export const twice = (n: number) => [n]')
   await click('compile')
   await wait('message', 'scalar')
   await edit('src', 'export function twice(n: number) {return n + }')
   await click('compile')
   await wait('message', 'Line')
+  await edit('src', 'export function forever(){ while(true){} }')
+  await click('compile')
+  await click('compile')
+  await wait('state', 'Stopped')
   await click('reset')
   await result()
   await wait('client', '150')
