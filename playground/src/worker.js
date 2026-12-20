@@ -2,8 +2,6 @@
 import { initialize, transform } from 'esbuild-wasm'
 import { newQuickJSWASMModuleFromVariant } from 'quickjs-emscripten-core'
 import variant from '@jitl/quickjs-singlefile-browser-release-sync'
-import { synthesize } from '../../src/counterfactual.cjs'
-import { rounds, settings, candidate } from './rounds'
 import { inspect, linkModules } from './modules'
 import { parse } from 'acorn'
 import { simple } from 'acorn-walk'
@@ -534,59 +532,11 @@ function benchmark(job, args) {
     for (const h of timers) h.dispose()
   }
 }
-// The case generator uses only the built-in rules, separate from the editor.
-async function caseFiles(index) {
-  const r = rounds[index],
-    config = settings(r)
-  const variants = Array.from({ length: r.models }, (_, i) => 'model' + i)
-  const models = Object.fromEntries(
-    variants.map((k, i) => [k, (n) => r.raw(n, i)]),
-  )
-  const spec = {
-    edition: config.edition,
-    seed: 0,
-    functions: { [r.name]: config.domain },
-    counterfactuals: { [r.name]: { mode: 'classes', variants } },
-  }
-  const { tables, reports } = synthesize(spec, models)
-  const result = emit(spec, tables, (s, o, t) => compile(s, o, t, layouts))
-  const delivered = await transpile(result.code, {
-    format: config.format,
-    minify: false,
-  })
-  checkProgram(delivered, [])
-  const target = guest(await program(delivered), r.name, false)
-  try {
-    for (const check of result.checks) check(target.api)
-  } finally {
-    target.dispose()
-  }
-  const options = []
-  for (let i = 0; i < r.options.length; i++) {
-    const c = await build({ ...config, code: candidate(r, i) })
-    try {
-      c.right.reset()
-      const answers = Array.from({ length: r.max + 1 }, (_, n) =>
-        c.right.api[r.name](n),
-      )
-      options.push({ report: c.report, answers })
-    } finally {
-      c.dispose()
-    }
-  }
-  return {
-    report: { delivered, stats: result.stats, outcomesOnly: true },
-    options,
-    answers: tables[0],
-    summary: reports[0],
-  }
-}
 let job
 self.onmessage = async ({ data: { id, op, payload } }) => {
   try {
     let result
-    if (op === 'case') result = await caseFiles(payload)
-    else if (op === 'build') {
+    if (op === 'build') {
       job?.dispose()
       job = null
       job = await build(payload)
@@ -606,11 +556,6 @@ self.onmessage = async ({ data: { id, op, payload } }) => {
       }
     } else if (op === 'test') result = test(job, payload)
     else if (op === 'bench') result = benchmark(job, payload)
-    else if (op === 'challenge') {
-      const other = await build(payload)
-      result = other.report
-      other.dispose()
-    }
     self.postMessage({ id, result })
   } catch (error) {
     const err = error.errors?.[0]

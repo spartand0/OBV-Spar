@@ -57,7 +57,7 @@ const click = (s) => find(s).click()
 const result = async () => {
   await page.waitForFunction(
     () =>
-      ['Compiled', 'Compared', 'Build failed'].includes(
+      ['Compiled', 'Build failed'].includes(
         document.getElementById('state').textContent,
       ),
     null,
@@ -110,79 +110,65 @@ const edit = async (id, code) => {
 try {
   await page.goto(dest)
   await page.waitForFunction(
-    () => !document.getElementById('openEvidence').disabled,
+    () => document.querySelector('#status')?.classList.contains('ok'),
     null,
     { timeout: 45000 },
   )
   await page.evaluate(() => document.fonts.ready)
-  await snap('game')
-  await wait('gameAnswer', '2')
-  await click('openEvidence')
-  await wait('publicCode', 'level')
-  const caseDownload = page.waitForEvent('download')
-  await click('getTarget')
-  const targetFolder = await verifyDownload(caseDownload, 'target')
-  const { level } = await import(
-    pathToFileURL(join(targetFolder, 'index.mjs')).href
-  )
-  for (let n = 0; n < 1024; n++) assert.equal(level(n), n >> 8)
-  await click('close')
-  await find('gameInput').fill('767')
-  await wait('gameAnswer', '2')
-  await click('pick0')
-  await click('pick2')
-  await click('checkCase')
-  await wait('modalTitle', 'Case solved')
-  await wait('modalBody', '256 private models')
-  await wait('modalBody', '767')
-  await snap('reveal')
-  await click('diff1')
-  await wait('modalBody', 'differing offsets')
-  await click('close')
-  await click('checkCase')
-  const opened = page.waitForEvent('popup')
-  await click('openRule')
-  const match = await opened
-  await match
-    .locator('#client')
-    .getByText('2', { exact: true })
-    .waitFor({ timeout: 30000 })
-  assert.equal(
-    await match.locator('#test input[type=number]').inputValue(),
-    '767',
-  )
-  assert.match(
-    await match.locator('#src .cm-content').innerText(),
-    /Math.floor/,
-  )
-  await match.close()
-  await click('checkCase')
-  await click('nextCase')
-  await wait('gameAnswer', '1')
-  for (const i of [0, 1, 2]) await click('pick' + i)
-  await click('checkCase')
-  await wait('modalTitle', 'Case solved')
-  await click('nextCase')
-  await wait('gameAnswer', '1')
-  await click('pick0')
-  await click('checkCase')
-  await wait('modalTitle', 'Take another look')
-  await click('close')
-  await click('pick0')
-  await click('pick1')
-  await click('checkCase')
-  await wait('modalTitle', 'Case solved')
-  await click('close')
-  await page.setViewportSize({ width: 320, height: 800 })
-  assert(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-  )
+  await wait('amount', '$60')
+  await wait('status', 'All 20 prices match')
+  if (process.env.SNAP) {
+    await page.setViewportSize({ width: 1440, height: 1055 })
+    await page.screenshot({ path: '../.scratch/pricing.png' })
+  }
+  for (const width of [1280, 926, 768, 640, 390, 360, 320]) {
+    await page.setViewportSize({ width, height: 850 })
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+      'Pricing page overflow at ' + width,
+    )
+    if (width === 390 || width === 768) await snap('pricing' + width)
+  }
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.locator('.gameLinks a[href="#playground"]').click()
+  await find('seats').fill('5')
+  await wait('amount', '$48')
+  await wait('paperSeats', '5 SEATS')
+  await wait('readout', '$48')
+  await find('seats').fill('4')
+  await wait('amount', '$48')
+  await click('inspect')
+  await wait('clientCode', 'quote')
+  assert.doesNotMatch(
+    await find('clientCode').textContent(),
+    /const rate|seats - free|Math.floor/,
+  )
+  const download = page.waitForEvent('download')
+  await click('save')
+  const moduleFile = join(scratch, 'index.mjs')
+  await (await download).saveAs(moduleFile)
+  assert.equal(
+    readFileSync(moduleFile, 'utf8'),
+    await find('clientCode').textContent(),
+  )
+  const { quote } = await import(pathToFileURL(moduleFile).href)
+  for (let n = 1; n <= 20; n++)
+    assert.equal(quote(n), (n - Math.floor(n / 5)) * 12)
+  for (const n of [0, 2.5, 21]) assert.throws(() => quote(n), RangeError)
+  await click('dismiss')
+  await edit('rule', 'export const quote = (seats:number) => seats * 17')
+  await wait('amount', '$68')
+  await wait('paperPrice', '$68')
+  await edit('rule', 'export const quote = () =>')
+  await wait('status', 'Line')
+  assert.equal(await find('inspect').isEnabled(), false)
+  await click('restore')
+  await wait('amount', '$60')
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true))
+  await page.locator('.editorLink').click()
   console.log(
-    'Passed all 3 source cases, real package comparisons and a wrong answer',
+    'Verified the pricing example, downloaded JS, all 20 calls, edits, error recovery and responsive layout',
   )
   await result()
   await wait('client', '150')
@@ -236,21 +222,7 @@ try {
   )
   await click('close')
   console.log('Verified a browser-signed ZIP with the Node compiler')
-  await click('navChallenge')
-  await wait('challenge', 'Identical client files')
-  await snap('challenge')
-  await click('clientSignal')
-  await wait('modalBody', 'Identical module bytes')
-  await click('close')
-  await edit('out', 'export function fee(units: number) { return 50 }')
-  await click('compile')
-  await wait('challenge', 'deliveries differ')
-  await click('byteMap')
-  await wait('modalBody', 'differing offsets')
-  assert(await page.locator('.bitmap .different').count())
-  await click('close')
-  await click('navPlay')
-  await wait('client', '150')
+  await click('reset')
   for (const [i, value] of [
     '150',
     '1275',
@@ -264,9 +236,7 @@ try {
     await wait('client', value)
     await wait('match', 'Match')
   }
-  console.log(
-    'Passed six runnable examples and both outcomes of the source challenge',
-  )
+  console.log('Passed six runnable examples')
   await find('example').selectOption('6')
   await wait('test', 'node:child_process')
   await snap('node')
@@ -432,6 +402,10 @@ try {
   await find('example').selectOption('1')
   await result()
   await wait('client', '1275')
+  await click('navPlay')
+  await wait('amount', '$60')
+  await find('seats').fill('20')
+  await wait('amount', '$192')
   assert.deepEqual(logs, [])
   console.log(
     'Passed seven viewport widths, motion controls, focus mode, minify, theme toggle, guide and offline reload',
@@ -439,7 +413,11 @@ try {
 } catch (e) {
   console.log(
     logs,
-    await find('state').textContent(),
+    await page
+      .locator('#state, #status')
+      .first()
+      .textContent({ timeout: 1500 })
+      .catch(() => 'unavailable'),
     (await page.locator('body').innerText()).slice(-700),
   )
   await snap('error')

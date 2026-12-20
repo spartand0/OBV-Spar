@@ -36,19 +36,24 @@ fs.copyFileSync(
   'node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2',
   out + 'serif.woff2',
 )
-fs.copyFileSync(
-  'node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2',
-  out + 'anton.woff2',
-)
-const css = ['style.css', 'studio.css', 'bytes.css', 'game.css']
+const css = ['style.css', 'studio.css', 'bytes.css']
   .map((f) => fs.readFileSync(f, 'utf8'))
   .join('\n')
 fs.writeFileSync(
   out + 'style.css',
   (await transform(css, { loader: 'css', minify: true })).code,
 )
+fs.writeFileSync(
+  out + 'home.css',
+  (
+    await transform(fs.readFileSync('home.css', 'utf8'), {
+      loader: 'css',
+      minify: true,
+    })
+  ).code,
+)
 const built = await build({
-  entryPoints: ['src/app.js', 'src/worker.js'],
+  entryPoints: ['src/app.js', 'src/home.js', 'src/worker.js'],
   outdir: out,
   metafile: true,
   bundle: true,
@@ -96,11 +101,14 @@ for (const file of Object.keys(built.metafile.inputs)) {
     )
   }
 }
-notices.add(
-  'Anton\n' + fs.readFileSync('node_modules/@fontsource/anton/LICENSE', 'utf8'),
-)
 fs.writeFileSync(out + 'licenses.txt', Array.from(notices).join('\n\n'))
-for (const f of ['index.html', 'mark.svg']) fs.copyFileSync(f, out + f)
+for (const f of ['editor.html', 'mark.svg']) fs.copyFileSync(f, out + f)
+fs.writeFileSync(
+  out + 'index.html',
+  fs
+    .readFileSync('index.html', 'utf8')
+    .replace('<!-- machine -->', () => fs.readFileSync('machine.svg', 'utf8')),
+)
 fs.writeFileSync(out + '.nojekyll', '')
 const assets = fs.readdirSync(out).filter((x) => !x.startsWith('.'))
 const hash = createHash('sha256')

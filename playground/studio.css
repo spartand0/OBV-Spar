@@ -805,9 +805,6 @@ input[type='range']::-webkit-slider-thumb {
   .tools #presetLabel {
     max-width: 22vw;
   }
-  .comparing .tools .choice {
-    grid-column: 1/3;
-  }
   .bench-frame {
     border-radius: 14px;
   }

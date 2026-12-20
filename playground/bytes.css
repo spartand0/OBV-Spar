@@ -207,11 +207,6 @@
   opacity: var(--strength);
   border-radius: 2px;
 }
-.bitmap .different {
-  background: #ff455f;
-  opacity: 1;
-  box-shadow: 0 0 5px #ff405f70;
-}
 .bitmap .selected {
   opacity: 1;
   box-shadow:

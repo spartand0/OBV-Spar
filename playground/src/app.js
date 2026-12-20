@@ -1,5 +1,3 @@
-import { setupGame } from './game'
-import { candidate, rounds, settings } from './rounds'
 import { byteMap, signal } from './bytes'
 import { illuminate } from './scene'
 import {
@@ -10,7 +8,6 @@ import {
   Minimize2,
   LockKeyhole,
   CodeXml,
-  GitMerge,
   BookOpen,
   Sun,
   Moon,
@@ -40,12 +37,11 @@ import {
   Terminal,
   Lock,
   FileCode2,
-  Equal,
   TriangleAlert,
   Activity,
   Square,
 } from 'lucide'
-import { defaults, samples, table } from './samples'
+import { defaults, samples } from './samples'
 import { editor } from './editor'
 import { request, start, cancel } from './runner'
 import { sign, verify, download, zip } from './package'
@@ -61,7 +57,6 @@ const icons = () =>
       Minimize2,
       LockKeyhole,
       CodeXml,
-      GitMerge,
       BookOpen,
       Sun,
       Moon,
@@ -91,7 +86,6 @@ const icons = () =>
       Terminal,
       Lock,
       FileCode2,
-      Equal,
       TriangleAlert,
       Activity,
       Square,
@@ -129,40 +123,33 @@ function modal(title, markup) {
 let sample,
   job,
   changing = false,
-  challenge = false,
   busy = false,
   revision = 0,
   view = 'test',
-  draft,
-  otherInput = table,
   runId = 0,
   probeId = 0
 const src = editor($('src'), 'Original source', changed)
-const out = editor($('out'), 'Client code or alternate source', () => {
-  if (challenge) changed()
-})
+const out = editor($('out'), 'Client code', () => {})
 function put(ed, s, readonly = false) {
   changing = true
   ed.set(s, readonly)
   changing = false
 }
 function mapFiles() {
-  const { pkg, alternate, spec } = job
+  const { pkg, spec } = job
   const module = (p, title) => ({
     name: p.filename,
     bytes: p.files[p.filename],
     title,
   })
-  return alternate
-    ? [module(pkg, 'Client A'), module(alternate, 'Client B')]
-    : [
-        {
-          name: $('filename').textContent,
-          bytes: new TextEncoder().encode(spec.code),
-          title: 'Source entry',
-        },
-        module(pkg, 'Client output'),
-      ]
+  return [
+    {
+      name: $('filename').textContent,
+      bytes: new TextEncoder().encode(spec.code),
+      title: 'Source entry',
+    },
+    module(pkg, 'Client output'),
+  ]
 }
 function signals() {
   $('byteMap').disabled = !job
@@ -174,7 +161,7 @@ for (const id of ['byteMap', 'sourceSignal', 'clientSignal'])
   click(id, () => {
     if (!job) return
     modal('Byte map', '')
-    byteMap($('modalBody'), ...mapFiles(), challenge)
+    byteMap($('modalBody'), ...mapFiles())
   })
 $('modal').addEventListener('close', () => {
   if (!$('modal').open && $('modalBody').querySelector('.maps'))
@@ -185,19 +172,16 @@ function changed() {
   revision++
   if ($('useNode')) renderTest()
   text('srcBytes', bytes(src.get()))
-  if (src.get() !== sample.code && !challenge)
-    text('presetLabel', 'Custom code')
-  if (challenge)
-    text('challenge', 'Compare again after editing either implementation.')
+  if (src.get() !== sample.code) text('presetLabel', 'Custom code')
   if (job) {
     $('download').disabled = true
-    $('copy').disabled = !challenge
+    $('copy').disabled = true
     job = null
     signals()
     status('Edited · recompile', 'accent')
     text('pass', '')
     renderTest()
-    selectTab(challenge ? 'challenge' : 'test')
+    selectTab('test')
   }
 }
 function status(s, cls = '') {
@@ -223,7 +207,6 @@ function leftTab(policy) {
   src.measure()
 }
 function rightTab(manifest) {
-  if (challenge) return
   if (!job) return
   active('outputTab', !manifest)
   active('manifestTab', manifest)
@@ -241,17 +224,9 @@ function info() {
   if (!busy)
     text(
       'runLabel',
-      challenge
-        ? 'Compare builds'
-        : val('kind') === 'node'
-          ? 'Build Node module'
-          : 'Compile & run',
+      val('kind') === 'node' ? 'Build Node module' : 'Compile & run',
     )
-  if (challenge) {
-    text('outIcon', val('lang').toUpperCase())
-    $('outIcon').classList.toggle('js', val('lang') === 'js')
-  }
-  text('filename', challenge ? 'Source A' : sample.file + '.' + val('lang'))
+  text('filename', sample.file + '.' + val('lang'))
   text(
     'editionLabel',
     bundle
@@ -280,13 +255,12 @@ function info() {
   $('sourceMark').classList.toggle('bad', bundle)
   icons()
   $('name').disabled = val('kind') === 'node'
-  if (!challenge)
-    text(
-      'intro',
-      bundle
-        ? 'Bundle your module. Review which logic remains visible.'
-        : 'Compile JavaScript and TypeScript locally in your browser.',
-    )
+  text(
+    'intro',
+    bundle
+      ? 'Bundle your module. Review which logic remains visible.'
+      : 'Compile JavaScript and TypeScript locally in your browser.',
+  )
   text(
     'domainTitle',
     machine ? 'Event alphabet' : 'Inputs · one domain per argument',
@@ -344,7 +318,6 @@ function load(data) {
   text('srcBytes', bytes(src.get()))
   info()
   leftTab(false)
-  if (challenge) put(out, otherInput)
 }
 function config() {
   const spec = {
@@ -383,10 +356,6 @@ function config() {
   return spec
 }
 function message(title, body, bad = false) {
-  if (challenge) {
-    text('challenge', body)
-    return
-  }
   show('out', false)
   show('message', true)
   $('message').innerHTML =
@@ -404,11 +373,9 @@ function running(on) {
     'runLabel',
     on
       ? 'Stop'
-      : challenge
-        ? 'Compare builds'
-        : val('kind') === 'node'
-          ? 'Build Node module'
-          : 'Compile & run',
+      : val('kind') === 'node'
+        ? 'Build Node module'
+        : 'Compile & run',
   )
   $('compile').firstElementChild.replaceWith(document.createElement('i'))
   $('compile').firstElementChild.dataset.icon = on ? 'Square' : 'Play'
@@ -426,7 +393,7 @@ async function run() {
   }
   const id = ++runId,
     rev = revision
-  $('copy').disabled = !challenge
+  $('copy').disabled = true
   $('download').disabled = true
   running(true)
   job = null
@@ -437,18 +404,14 @@ async function run() {
   text('pass', '')
   status('Compiling…')
   renderTest()
-  selectTab(challenge ? 'challenge' : 'test')
+  selectTab('test')
   message('Preparing client output', 'Your source stays on this device.')
   try {
     const spec = config()
-    if (challenge && spec.kind !== 'function')
-      throw Error('The challenge requires Outcomes only functions.')
     await start()
     if (id !== runId) return
     const report = await request('build', spec)
     if (id !== runId) return
-    if (challenge && (report.node || report.blocked))
-      throw Error('Use two self-contained finite functions in the challenge.')
     if (report.blocked) {
       if (revision !== rev)
         throw Error('Source changed. Compile again to use the latest version.')
@@ -475,20 +438,12 @@ async function run() {
       return
     }
     const pkg = await sign(report, spec)
-    let alternate
-    if (id !== runId) return
-    if (challenge) {
-      const second = await request('challenge', { ...spec, code: out.get() })
-      if (second.node || second.blocked)
-        throw Error('Source B uses Node APIs. Use two finite rules to compare.')
-      alternate = await sign(second, spec)
-    }
     if (id !== runId) return
     if (rev !== revision)
       throw Error(
         'Source changed during compilation. Compile again to use the latest version.',
       )
-    job = { report, pkg, spec, alternate }
+    job = { report, pkg, spec }
     signals()
     document.querySelector('.bench-frame').classList.remove('built')
     requestAnimationFrame(() =>
@@ -496,7 +451,7 @@ async function run() {
         document.querySelector('.bench-frame').classList.add('built'),
       ),
     )
-    if (report.node && !challenge)
+    if (report.node)
       text('intro', 'Review the compiled module here. Run native APIs in Node.')
     $('copy').disabled = false
     $('download').disabled = false
@@ -505,30 +460,24 @@ async function run() {
     text('time', report.buildMs.toFixed(1) + ' ms')
     text('outBytes', bytes(report.delivered))
     if (report.name && report.name !== spec.name) $('name').value = report.name
-    text(
-      'outputLabel',
-      challenge ? 'Source B' : report.node ? 'Node output' : 'Client output',
-    )
+    text('outputLabel', report.node ? 'Node output' : 'Client output')
     status(
-      challenge ? 'Compared' : report.node ? 'Build only' : 'Compiled',
+      report.node ? 'Build only' : 'Compiled',
       report.node ? 'accent' : 'ok',
     )
-    if (challenge) showChallenge()
-    else {
-      rightTab(false)
-      $('pass').disabled = !report.total || spec.kind !== 'function'
-      $('pass').title = $('pass').disabled ? '' : 'Explore verified results'
-      if (report.total) {
-        $('pass').innerHTML =
-          icon('CheckCheck') +
-          report.total.toLocaleString() +
-          ' / ' +
-          report.total.toLocaleString() +
-          ' verified'
-        icons()
-      } else text('pass', report.node ? 'Requires Node' : 'Bundle only')
-      renderTest()
-    }
+    rightTab(false)
+    $('pass').disabled = !report.total || spec.kind !== 'function'
+    $('pass').title = $('pass').disabled ? '' : 'Explore verified results'
+    if (report.total) {
+      $('pass').innerHTML =
+        icon('CheckCheck') +
+        report.total.toLocaleString() +
+        ' / ' +
+        report.total.toLocaleString() +
+        ' verified'
+      icons()
+    } else text('pass', report.node ? 'Requires Node' : 'Bundle only')
+    renderTest()
   } catch (e) {
     if (id !== runId) return
     status('Build failed', 'bad')
@@ -543,13 +492,9 @@ function selectTab(page) {
     test: 'testTab',
     bench: 'benchTab',
     checks: 'checkTab',
-    challenge: null,
   })) {
     show(name, page === name)
-    if (tab) {
-      active(tab, page === name)
-      show(tab, !challenge)
-    }
+    active(tab, page === name)
   }
   if (page === 'bench') bench()
   if (page === 'checks') checks()
@@ -681,13 +626,7 @@ function choose() {
 }
 samples.forEach((s, i) => $('example').add(new Option(s.label, String(i))))
 $('example').onchange = choose
-click('reset', () => {
-  if (challenge) {
-    otherInput = table
-    load(samples[0])
-    run()
-  } else choose()
-})
+click('reset', choose)
 click('compile', run)
 click('sourceTab', () => leftTab(false))
 click('policyTab', () => leftTab(true))
@@ -782,12 +721,7 @@ $('file').onchange = async () => {
   await readModules(files)
 }
 document.addEventListener('keydown', (e) => {
-  if (
-    $('modal').open ||
-    e.defaultPrevented ||
-    document.body.classList.contains('playing')
-  )
-    return
+  if ($('modal').open || e.defaultPrevented) return
   if (e.key === 'Escape' && document.body.classList.contains('focused'))
     $('focusMode').click()
   if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
@@ -894,166 +828,25 @@ function checks() {
     }
   })
 }
-function showChallenge() {
-  const { pkg, alternate } = job
-  const names = Object.keys(pkg.files)
-  const sameFiles = names.filter(
-    (n) =>
-      pkg.files[n].length === alternate.files[n]?.length &&
-      pkg.files[n].every((b, i) => b === alternate.files[n][i]),
-  )
-  const identical =
-    sameFiles.length === names.length &&
-    names.length === Object.keys(alternate.files).length
-  const originals = src.get() === out.get()
-  $('pass').title = ''
-  text('pass', sameFiles.length + ' / ' + names.length + ' files identical')
-  $('challenge').innerHTML =
-    `<div class="stack"><div class="inline"><div><h3 id="verdictTitle" class="${identical ? 'ok' : 'accent'}">${originals ? 'Same source in both editors' : identical ? 'Different sources. Identical client files.' : 'The deliveries differ.'}</h3>
- <p class="hint">${originals ? 'Change one implementation and compare again.' : identical ? 'These bytes alone cannot identify the original. Anyone can still copy the observable results.' : 'Compare the client hashes and inspect each module to see what changed.'}</p></div>
- <button class="btn" id="compareOutput">Inspect files ${icon('ArrowRight')}</button></div>
- <div class="digests"><div>SHA-256 · A <code>${pkg.digest}</code></div><div>SHA-256 · B <code>${alternate.digest}</code></div></div></div>`
-  icons()
-  click('compareOutput', () => {
-    modal(
-      'Compare client files',
-      names
-        .map(
-          (n) =>
-            '<div class="inline"><code>' +
-            n +
-            '</code><span class="' +
-            (sameFiles.includes(n) ? 'ok' : 'accent') +
-            '">' +
-            (sameFiles.includes(n) ? 'Identical' : 'Different') +
-            '</span></div>',
-        )
-        .join('') +
-        '<h3>Client A</h3><pre id="codeA"></pre><h3>Client B</h3><pre id="codeB"></pre>',
-    )
-    for (const [id, p] of [
-      ['codeA', pkg],
-      ['codeB', alternate],
-    ])
-      text(id, new TextDecoder().decode(p.files[p.filename]))
-  })
-}
-const fields = [
-  'lang',
-  'edition',
-  'kind',
-  'format',
-  'name',
-  'domain',
-  'customer',
-  'projection',
-  'features',
-  'forbidden',
-  'publicStrings',
-  'cases',
-]
-function snapshot() {
-  return {
-    sample,
-    code: src.get(),
-    values: fields.map(val),
-    compact: $('compact').checked,
-  }
-}
-function restore(saved) {
-  load(saved?.sample ?? samples[0])
-  if (saved) {
-    fields.forEach((k, i) => ($(k).value = saved.values[i]))
-    $('compact').checked = saved.compact
-    put(src, saved.code)
-    text('srcBytes', bytes(saved.code))
-    info()
-  }
-}
-let comparison
-function route() {
-  const target = location.hash === '#challenge'
-  if (target === challenge) return
-  if (busy) run()
-  if (target) draft = snapshot()
-  else {
-    otherInput = out.get()
-    comparison = snapshot()
-  }
-  challenge = target
-  job = null
-  show('presets', !challenge)
-  show('manifestTab', !challenge)
-  show('openFile', !challenge)
-  show('out', true)
-  show('message', false)
-  document.body.classList.toggle('comparing', challenge)
-  active('navPlay', !challenge)
-  active('navChallenge', challenge)
-  text('firstLine', target ? 'Two sources.' : 'Keep the source.')
-  text('secondLine', target ? 'Same bytes?' : 'Ship the result.')
-  text('title', target ? 'Source challenge' : 'Compiler playground')
-  text(
-    'intro',
-    target
-      ? 'Edit both implementations. Can you make the same client files?'
-      : 'Compile JavaScript and TypeScript locally in your browser.',
-  )
-  text('outputLabel', target ? 'Source B' : 'Client output')
-  text('outIcon', target ? 'TS' : 'JS')
-  $('outIcon').classList.toggle('js', !target)
-  document.querySelector('.flow').innerHTML = icon(
-    target ? 'Equal' : 'ArrowRight',
-  )
-  document.querySelector('.results .bar').classList.toggle('comparison', target)
-  $('challengeTitle')?.remove()
-  if (target) {
-    $('pass').disabled = true
-    const title = document.createElement('h3')
-    title.id = 'challengeTitle'
-    title.textContent = 'Byte comparison'
-    document.querySelector('.results .bar').prepend(title)
-  }
-  restore(target ? comparison : draft)
-  if (!target) put(out, '', true)
-  active('outputTab', true)
-  active('manifestTab', false)
-  run()
-}
 click('download', () => {
   if (!job) return toast('Compile the current source first.')
-  const { pkg, alternate, spec } = job
-  const releases = challenge ? [pkg, alternate] : [pkg]
+  const { pkg, spec } = job
   modal(
     'Download client files',
-    `<p>${['bundle', 'node'].includes(spec.kind) ? 'This bundle can contain your source logic.' : 'The module contains all public outcomes. Inspect it before sharing.'}</p>` +
-      releases
-        .map(
-          (
-            p,
-            i,
-          ) => `<h3>${challenge ? 'Client ' + (i ? 'B' : 'A') : 'Portable module'}</h3><div class="inline"><button class="btn" id="module${i}">${icon('FileCode2')} ${p.filename}</button>
- <button class="btn primary" id="zip${i}" ${p.pub ? '' : 'disabled'}>${icon('Download')} Signed ZIP</button></div>`,
-        )
-        .join('') +
-      `<p class="hint">${pkg.pub ? 'The ZIP includes the client, manifest, signature and demo public key. Use independently trusted keys for production.' : 'Use a browser with Ed25519 support to create a signed ZIP.'}</p>`,
+    `<p>${['bundle', 'node'].includes(spec.kind) ? 'This bundle can contain your source logic.' : 'The module contains all public outcomes. Inspect it before sharing.'}</p>
+    <div class="inline"><button class="btn" id="module0">${icon('FileCode2')} ${pkg.filename}</button>
+    <button class="btn primary" id="zip0" ${pkg.pub ? '' : 'disabled'}>${icon('Download')} Signed ZIP</button></div>
+    <p class="hint">${pkg.pub ? 'The ZIP includes the client, manifest, signature and demo public key. Use independently trusted keys for production.' : 'Use a browser with Ed25519 support to create a signed ZIP.'}</p>`,
   )
-  releases.forEach((p, i) => {
-    click('module' + i, () => download(p.filename, p.files[p.filename]))
-    click('zip' + i, () =>
-      download(
-        'obv-spar' + (challenge ? (i ? '-B' : '-A') : '') + '.zip',
-        zip(p),
-      ),
-    )
-  })
+  click('module0', () => download(pkg.filename, pkg.files[pkg.filename]))
+  click('zip0', () => download('obv-spar.zip', zip(pkg)))
 })
 click('guide', () =>
   modal(
     'Playground guide',
     `
 <p><b>1. Start with an example.</b> Choose Pricing tiers and move the input slider. Edit the rule, then compile again with Ctrl or ⌘ + Enter. Use the upload icon to choose a file or a group of sibling JS and TS modules. Select the entry file if prompted.</p>
-<p><b>Workspace controls.</b> Use the expand arrows for more editor space and press Escape to return. Toggle Minify to rebuild with compact output. Drag the spinning core, switch scenes or pause above the toolbar. The byte map shows the source entry next to its compiled module. In the challenge it compares the two client modules by offset.</p>
+<p><b>Workspace controls.</b> Use the expand arrows for more editor space and press Escape to return. Toggle Minify to rebuild with compact output. Drag the spinning core, switch scenes or pause above the toolbar. The byte map shows the source entry next to its compiled module.</p>
 <p><b>2. Define your contract.</b> In Policy, choose one exported synchronous function. Set an array of input domains, one per argument. For two inputs, try <code>[["local","express"],{"min":1,"max":20}]</code>. Outcomes only accepts finite numbers, booleans, null and text explicitly listed in Public strings. Every published result can be copied. The 262,144-cell limit and time limits apply.</p>
 <p><b>3. Choose an edition.</b> Base uses direct lookups. The Rust editions support projections (A), customer builds and reduced states (B), labeled disclosure probes (C), or a combination (D). Try the sensor example for projections and disclosure. Flags such as <code>OBV_FEATURES.PREMIUM</code> come from Advanced policy.</p>
 <p><b>4. Check what ships.</b> Inspect the output and signed manifest. Use Checks to try a modified file, or Benchmark to measure calls in the sandbox. Download a portable module or a signed demo ZIP.</p>
@@ -1161,7 +954,7 @@ function sparkline() {
 }
 async function explore(offset) {
   const current = job
-  if (!current || current.spec.kind !== 'function' || challenge) return
+  if (!current || current.spec.kind !== 'function') return
   if (!$('modal').open) modal('Verified inputs', '<p>Loading inputs…</p>')
   try {
     const rows = await request('explore', offset)
@@ -1213,58 +1006,14 @@ for (const id of ['minInput', 'maxInput']) {
     changed()
   }
 }
-const startGame = setupGame({
-  modal,
-  inspect: (a, b, id) => {
-    text('modalTitle', 'Target vs. ' + id)
-    const file = (p, title) => ({
-      name: p.filename,
-      bytes: p.files[p.filename],
-      title,
-    })
-    byteMap($('modalBody'), file(a, 'Target'), file(b, 'Candidate ' + id), true)
-  },
-})
-let loaded = false
-function switchScreen() {
-  const game = !location.hash || location.hash === '#game'
-  document.body.classList.toggle('playing', game)
-  document.title = game
-    ? 'Which code shipped? · Obv-Spar'
-    : 'Compiler playground · Obv-Spar'
-  show('game', game)
-  if ($('modal').open) $('modal').close()
-  if (game) {
-    startGame()
-    return
-  }
-  if (!loaded) {
-    loaded = true
-    if (location.hash === '#node')
-      $('example').value = String(samples.length - 1)
-    const example = /^#case-([0-2])-([0-2])-(\d+)$/.exec(location.hash)
-    if (example) {
-      const r = rounds[+example[1]]
-      load({
-        ...settings(r),
-        label: 'Case ' + (+example[1] + 1),
-        file: r.name,
-        code: candidate(r, +example[2]),
-        params: ['n'],
-        args: [+example[3]],
-      })
-    } else load(samples[Number(val('example'))])
-    if (location.hash === '#challenge') route()
-    else run()
-  } else route()
-  src.measure()
-  out.measure()
-}
-window.addEventListener('hashchange', switchScreen)
-switchScreen()
+if (location.hash === '#node') $('example').value = String(samples.length - 1)
+load(samples[Number(val('example'))])
+run()
 if (
   'serviceWorker' in navigator &&
-  (location.protocol === 'https:' || location.search === '?offline')
+  (location.protocol === 'https:' ||
+    location.search === '?offline' ||
+    navigator.serviceWorker.controller)
 ) {
   navigator.serviceWorker
     .register('./sw.js')

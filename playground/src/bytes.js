@@ -40,7 +40,7 @@ export function signal(button, file) {
   }
 }
 
-function makePanel(panel, { name, bytes, title }, peer) {
+function makePanel(panel, { name, bytes, title }) {
   panel.innerHTML = `<div class="fileHeader"><div><small></small><b></b></div><span></span></div>
  <div class="bitmap" tabindex="0" role="slider" aria-valuemin="0" aria-orientation="horizontal"></div>
  <div class="readout"><span></span><strong></strong><code></code><i></i></div>
@@ -71,7 +71,6 @@ function makePanel(panel, { name, bytes, title }, peer) {
       const square = document.createElement('span')
       square.dataset.kind = kind(b)
       square.style.setProperty('--strength', 0.48 + (b % 29) * 0.018)
-      if (peer && peer[start + n] !== b) square.classList.add('different')
       fragment.append(square)
     }
     grid.style.setProperty('--cols', cols)
@@ -156,7 +155,7 @@ function makePanel(panel, { name, bytes, title }, peer) {
   next.onclick = () => select(start + pageSize)
   select(0)
 }
-export function byteMap(root, a, b, compare) {
+export function byteMap(root, a, b) {
   root.innerHTML = `<div class="byteIntro"><p></p><div class="byteLegend"></div></div>
  <div class="maps"><section></section><section></section></div>
  <p class="mapHelp">Each tile is one byte. Hover, tap or use the arrow keys to inspect it. The line below shows nearby ASCII characters.</p>`
@@ -166,18 +165,9 @@ export function byteMap(root, a, b, compare) {
     item.textContent = label
     root.querySelector('.byteLegend').append(item)
   }
-  let summary = 'Source entry and compiled module'
-  if (compare) {
-    let count = Math.abs(a.bytes.length - b.bytes.length)
-    for (let i = 0; i < Math.min(a.bytes.length, b.bytes.length); i++)
-      if (a.bytes[i] !== b.bytes[i]) count++
-    summary =
-      count === 0
-        ? 'Identical module bytes'
-        : count.toLocaleString() + ' differing offsets marked in red'
-  }
-  root.querySelector('.byteIntro p').textContent = summary
+  root.querySelector('.byteIntro p').textContent =
+    'Source entry and compiled module'
   const [left, right] = root.querySelectorAll('.maps section')
-  makePanel(left, a, compare ? b.bytes : null)
-  makePanel(right, b, compare ? a.bytes : null)
+  makePanel(left, a)
+  makePanel(right, b)
 }

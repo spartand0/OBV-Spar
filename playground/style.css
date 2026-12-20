@@ -996,18 +996,6 @@ dialog::backdrop {
 .metric:nth-child(2) b {
   background: var(--mint);
 }
-.comparison .tabs {
-  display: none;
-}
-.comparison h3 {
-  font-size: 15px;
-}
-.digests {
-  display: grid;
-  gap: 6px;
-  font: 12px var(--mono);
-  color: var(--dim);
-}
 #modalBody pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -1020,16 +1008,6 @@ dialog::backdrop {
 @media (max-width: 680px) {
   .checklist {
     grid-template-columns: 1fr;
-  }
-  .results .comparison {
-    min-height: 52px;
-    gap: 8px;
-  }
-  .comparison h3 {
-    font-size: 13px;
-  }
-  .results .comparison .pill {
-    margin: 0;
   }
 }
 .pill:enabled:hover {

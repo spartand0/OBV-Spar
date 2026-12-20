@@ -3,394 +3,292 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#07080c" />
-    <meta
-      name="description"
-      content="Can you tell which code shipped? Inspect a compiled package, test its behavior and pick every matching program. Then try your own JavaScript or TypeScript in the browser."
-    />
+    <meta name="theme-color" content="#f9f8f4" />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
-    <meta property="og:title" content="Which code shipped? · Obv-Spar" />
+    <title>Obv-Spar · Ship the answers. Keep the formula.</title>
+    <meta
+      name="description"
+      content="Build a JavaScript module that works offline without shipping the original pricing function. Try a TypeScript rule and inspect exactly what the customer gets."
+    />
+    <meta
+      property="og:title"
+      content="Obv-Spar · An offline compiler for JavaScript and TypeScript"
+    />
     <meta
       property="og:image"
-      content="https://raw.githubusercontent.com/spartand0/OBV-Spar/main/.github/source-game.png"
+      content="https://raw.githubusercontent.com/spartand0/OBV-Spar/main/.github/playground.png"
     />
     <link rel="icon" href="mark.svg" />
-    <link rel="stylesheet" href="style.css" />
-    <title>Which code shipped? · Obv-Spar</title>
+    <link
+      rel="preload"
+      href="inter.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="serif.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="home.css" />
   </head>
-  <body class="playing">
-    <div id="game" hidden></div>
+  <body>
+    <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="mark" viewBox="0 0 100 100">
+        <path
+          d="M47 7 8 29v43l22 13 46-73M53 93 92 71V28L70 15 24 88"
+          fill="none"
+          stroke="currentColor"
+          stroke-linejoin="round"
+          stroke-width="13"
+        />
+      </symbol>
+      <symbol id="right" viewBox="0 0 24 24">
+        <path d="M4 12h16m-7-7 7 7-7 7" />
+      </symbol>
+      <symbol id="arrow" viewBox="0 0 24 24">
+        <path d="M5 19 19 5M7 5h12v12" />
+      </symbol>
+      <symbol id="tick" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" /></symbol>
+    </svg>
     <header>
-      <div class="wrap header">
-        <a class="brand" href="#game" title="Play the source game"
-          ><img src="mark.svg" alt="" />Obv-Spar
-          <span class="version">v0.9.0-rc.1</span></a
+      <div class="wrap nav">
+        <a href="./" class="brand"
+          ><svg aria-hidden="true"><use href="#mark" /></svg>Obv-Spar</a
         >
         <nav aria-label="Main">
-          <a href="#game">Game</a>
-          <a href="#playground" id="navPlay" class="active"
-            ><i data-icon="CodeXml"></i>Playground</a
-          >
-          <a href="#challenge" id="navChallenge"
-            ><i data-icon="GitMerge"></i>Compare</a
-          >
-          <button id="guide"><i data-icon="BookOpen"></i>Guide</button>
-        </nav>
-        <div class="right">
-          <span class="localtag"><span class="live"></span> Local only</span>
-          <button
-            id="theme"
-            title="Switch color theme"
-            aria-label="Switch color theme"
-          >
-            <i data-icon="Sun"></i>
-          </button>
-          <a
-            class="github btn"
-            href="https://github.com/spartand0/OBV-Spar"
-            target="_blank"
-            rel="noopener"
-            ><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path
-                d="M12 .7a11.5 11.5 0 0 0-3.64 22.4c.57.1.78-.24.78-.55v-2.1c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.02 1.76 2.69 1.25 3.34.96.1-.74.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.69 0-1.25.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .96-.31 3.16 1.18a11 11 0 0 1 5.75 0c2.19-1.49 3.15-1.18 3.15-1.18.63 1.59.24 2.76.12 3.05.73.81 1.17 1.84 1.17 3.09 0 4.42-2.69 5.4-5.25 5.68.41.36.78 1.06.78 2.15v3.08c0 .31.21.66.79.55A11.5 11.5 0 0 0 12 .7Z"
-              /></svg
-            ><span>Star on GitHub</span><i data-icon="Star"></i
+          <a href="#playground">Playground</a><a href="#how">How it works</a
+          ><a
+            class="docs"
+            href="https://github.com/spartand0/OBV-Spar/blob/main/docs/guide.md"
+            >Docs <svg><use href="#arrow" /></svg
           ></a>
-        </div>
+        </nav>
+        <a class="github" href="https://github.com/spartand0/OBV-Spar"
+          ><svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            stroke="none"
+          >
+            <path
+              d="M12 .7a11.5 11.5 0 0 0-3.64 22.4c.57.1.78-.24.78-.55v-2.1c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.02 1.76 2.69 1.25 3.34.96.1-.74.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.69 0-1.25.45-2.29 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .96-.31 3.16 1.18a11 11 0 0 1 5.75 0c2.19-1.49 3.15-1.18 3.15-1.18.63 1.59.24 2.76.12 3.05.73.81 1.17 1.84 1.17 3.09 0 4.42-2.69 5.4-5.25 5.68.41.36.78 1.06.78 2.15v3.08c0 .31.21.66.79.55A11.5 11.5 0 0 0 12 .7Z"
+            /></svg
+          >GitHub</a
+        >
       </div>
     </header>
     <main class="wrap">
-      <section id="hero" class="hero">
-        <canvas id="scene" aria-hidden="true" title="Drag to spin"></canvas>
-        <div class="headcopy">
-          <div class="overline">
-            <span></span><span id="title">Compiler playground</span>
+      <section class="intro">
+        <div class="opening">
+          <div class="eyebrow">
+            <i></i> JavaScript &amp; TypeScript compiler
           </div>
-          <h1>
-            <span id="firstLine">Keep the source.</span>
-            <em id="secondLine">Ship the result.</em>
-          </h1>
-          <p id="intro">
-            Compile JavaScript and TypeScript locally in your browser.
+          <h1>Ship the answers.<br /><em>Keep the formula.</em></h1>
+          <p>
+            A customer needs offline quotes for teams of 1 to 20 people.
+            Obv-Spar runs your pricing rule in CI and builds a JavaScript
+            module from those 20 prices.
           </p>
+          <div class="actions">
+            <a class="button" href="#playground"
+              >Try the playground <svg><use href="#right" /></svg
+            ></a>
+            <a href="#how" class="learn"
+              >How it works <svg><use href="#right" /></svg
+            ></a>
+          </div>
         </div>
-        <div id="visuals">
-          <button
-            id="orbit"
-            title="Spinning core"
-            aria-label="Spinning core"
-            aria-pressed="true"
-          >
-            <i data-icon="Orbit"></i>
-          </button>
-          <button
-            id="plates"
-            title="Glass stack"
-            aria-label="Glass stack"
-            aria-pressed="false"
-          >
-            <i data-icon="Layers"></i>
-          </button>
-          <button
-            id="animate"
-            title="Pause animation"
-            aria-label="Pause animation"
-          >
-            <i data-icon="Pause"></i>
-          </button>
-        </div>
+        <div class="illustration" aria-hidden="true"><!-- machine --></div>
       </section>
-      <div class="bench-frame">
-        <div class="heading">
-          <div class="tools">
-            <label class="btn preset" id="presets"
-              ><i data-icon="Boxes"></i
-              ><span id="presetLabel">Pricing tiers</span
-              ><i data-icon="ChevronDown"></i
-              ><select id="example" aria-label="Load an example"></select
-            ></label>
-            <label class="choice accent btn"
-              ><i data-icon="Layers"></i><span id="editionLabel">Edition D</span
-              ><i data-icon="ChevronDown"></i
-              ><select id="edition" aria-label="Compiler edition">
-                <option value="Base">Base · direct lookup</option>
-                <option value="A">A · projections</option>
-                <option value="B">B · customer builds</option>
-                <option value="C">C · disclosure</option>
-                <option value="D">D · combined</option>
-              </select></label
-            >
-            <button
-              class="toggle"
-              id="minify"
-              role="switch"
-              aria-checked="false"
-            >
-              <span class="switch"></span>Minify
-            </button>
-            <button
-              id="byteMap"
-              disabled
-              aria-haspopup="dialog"
-              title="Inspect module bytes"
-              aria-label="Open byte map"
-            >
-              <span class="pixelMark" aria-hidden="true"></span
-              ><span>Byte map</span>
-            </button>
-            <span class="spacer"></span>
-            <button
-              id="focusMode"
-              class="plain"
-              title="Focus editors"
-              aria-label="Focus editors"
-            >
-              <i data-icon="Maximize2"></i>
-            </button>
-            <button
-              class="btn"
-              id="reset"
-              aria-label="Reset example"
-              title="Reset example"
-            >
-              <i data-icon="RotateCcw"></i>
-            </button>
-            <button class="btn primary" id="compile">
-              <i data-icon="Play"></i
-              ><span id="runLabel">Compile &amp; run</span><kbd>⌘ ↵</kbd>
-            </button>
+      <section id="playground" aria-labelledby="tryHeading">
+        <div class="section-head">
+          <div>
+            <h2 id="tryHeading">Try the pricing rule</h2>
+            <p>
+              Every fifth seat is free. Edit the rate or move the slider to see
+              what the customer pays.
+            </p>
           </div>
+          <a class="editorLink" href="./editor.html"
+            >Advanced editor <svg><use href="#arrow" /></svg
+          ></a>
         </div>
-        <div class="workspace">
-          <section class="pane panel" aria-label="Source">
-            <div class="bar">
-              <div class="tabs">
-                <button id="sourceTab" class="active">
-                  <b class="fileicon" id="fileIcon">TS</b
-                  ><span id="filename">pricing.ts</span>
-                </button>
-                <button id="policyTab">
-                  <i data-icon="SlidersHorizontal"></i>Policy
-                </button>
+        <div class="demo">
+          <section class="source">
+            <div class="panel-head">
+              <div>
+                <b class="file">TS</b><strong>pricing.ts</strong
+                ><span class="sub">Your build</span>
               </div>
-              <div class="actions">
-                <label class="choice"
-                  ><span id="langLabel">TypeScript</span
-                  ><i data-icon="ChevronDown"></i
-                  ><select id="lang" aria-label="Source language">
-                    <option value="ts">TypeScript</option>
-                    <option value="js">JavaScript</option>
-                  </select></label
-                >
-                <button
-                  id="openFile"
-                  title="Open JS or TS file"
-                  aria-label="Open JS or TS file"
-                >
-                  <i data-icon="Upload"></i>
-                </button>
-                <input
-                  type="file"
-                  id="file"
-                  multiple
-                  hidden
-                  accept=".js,.mjs,.cjs,.ts,.mts,.cts,.json"
-                />
-              </div>
+              <button id="restore" title="Restore original pricing rule">
+                <svg viewBox="0 0 24 24">
+                  <path d="M3 12a9 9 0 1 1 2.64 6.36M3 4v8h8" /></svg
+                >Reset
+              </button>
             </div>
-            <div id="src" class="editor"></div>
-            <div id="policy" class="policy" hidden>
-              <div class="fields">
-                <label
-                  >Operation<select id="kind">
-                    <option value="function">Outcomes only · function</option>
-                    <option value="machine">State machine</option>
-                    <option value="bundle">Bundle only</option>
-                    <option value="node">Node bundle · build only</option>
-                  </select></label
-                >
-                <label
-                  >Public function<input id="name" spellcheck="false"
-                /></label>
-                <div class="wide fields" id="range">
-                  <label>Minimum<input id="minInput" type="number" /></label
-                  ><label>Maximum<input id="maxInput" type="number" /></label>
-                </div>
-                <label class="wide" id="domainField"
-                  ><span id="domainTitle">Inputs · one domain per argument</span
-                  ><textarea rows="2" id="domain" spellcheck="false"></textarea
-                  ><small id="domainHelp"
-                    >Use an inclusive range or a list of allowed values for each
-                    parameter.</small
-                  ></label
-                >
-                <label id="publicStringsField" class="wide"
-                  >Public strings
-                  <textarea
-                    id="publicStrings"
-                    rows="1"
-                    placeholder='["allow", "review"]'
-                    spellcheck="false"
-                  ></textarea>
-                  <small
-                    >List every text result safe for the client. Numbers,
-                    booleans and null are allowed.</small
-                  >
-                </label>
-                <label
-                  >Customer ID<input id="customer" spellcheck="false"
-                /></label>
-                <label
-                  >Delivery format<select id="format">
-                    <option value="esm">ES module (.mjs)</option>
-                    <option value="cjs">CommonJS (.cjs)</option>
-                  </select></label
-                >
+            <div id="rule"></div>
+          </section>
+          <section class="customer">
+            <div class="panel-head">
+              <div>
+                <svg viewBox="0 0 24 24" class="box">
+                  <path
+                    d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"
+                  /></svg
+                ><strong>Customer’s server</strong>
               </div>
-              <label class="check"
-                ><input id="compact" type="checkbox" />Minify the client
-                module</label
-              >
-              <p id="editionInfo"></p>
-              <details>
-                <summary>Advanced policy</summary>
-                <label
-                  >Build features · JSON object<textarea
-                    id="features"
-                    rows="2"
-                  ></textarea>
-                </label>
-                <label
-                  >Forbidden client strings · JSON array<textarea
-                    id="forbidden"
-                    rows="2"
-                  ></textarea>
-                </label>
-                <label
-                  >Projection · A or D<textarea
-                    id="projection"
-                    rows="2"
-                    placeholder='{"from":"severity","map":"label"}'
-                  ></textarea>
-                </label>
-                <label
-                  >Disclosure cases · C or D<textarea
-                    id="cases"
-                    rows="4"
-                    placeholder='[{"args":[0],"secret":"low"},{"args":[15],"secret":"high"}]'
-                  ></textarea>
-                </label>
-              </details>
+              <button id="inspect" class="inspect" disabled>
+                View JS <svg><use href="#arrow" /></svg>
+              </button>
             </div>
-            <div class="status">
-              <span class="localtag" id="sourceMark"
-                ><i data-icon="LockKeyhole"></i> Source</span
-              ><button id="domainHint"></button
-              ><button
-                id="sourceSignal"
-                class="signal"
-                aria-label="Explore input bytes"
-                title="Open byte map"
-                hidden
-              ></button
-              ><span id="srcBytes"></span>
+            <div class="quote">
+              <div class="total">
+                <label for="seats"
+                  ><span id="seatCount">6</span>
+                  <span id="unit">seats</span></label
+                ><output for="seats" id="amount">…</output>
+              </div>
+              <input
+                type="range"
+                min="1"
+                max="20"
+                id="seats"
+                value="6"
+                aria-label="Number of seats"
+              />
+              <div class="bounds"><span>1 seat</span><span>20 seats</span></div>
             </div>
           </section>
-          <button class="flow" title="Compile" aria-label="Compile code">
-            <i data-icon="ArrowRight"></i>
-          </button>
-          <section class="pane panel" aria-label="Client delivery">
-            <div class="bar">
-              <div class="tabs">
-                <button id="outputTab" class="active">
-                  <b class="fileicon js" id="outIcon">JS</b
-                  ><span id="outputLabel">Client output</span>
-                </button>
-                <button id="manifestTab">
-                  <i data-icon="FileJson"></i>Manifest
-                </button>
-              </div>
-              <div class="actions">
-                <button
-                  id="copy"
-                  title="Copy visible code"
-                  aria-label="Copy visible code"
-                >
-                  <i data-icon="Copy"></i>
-                </button>
-                <button
-                  id="download"
-                  title="Download options"
-                  aria-label="Download options"
-                >
-                  <i data-icon="Download"></i>
-                </button>
-              </div>
-            </div>
-            <div class="editor" id="out"></div>
-            <div id="message" hidden role="status"></div>
-            <div class="status">
-              <span id="state" role="status">Loading compiler…</span
-              ><span id="time"></span
-              ><button
-                id="clientSignal"
-                class="signal"
-                aria-label="Explore output bytes"
-                title="Open byte map"
-                hidden
-              ></button
-              ><span id="outBytes"></span>
-            </div>
-          </section>
-        </div>
-        <section class="panel results">
-          <div class="bar">
-            <div class="tabs">
-              <button id="testTab" class="active">
-                <i data-icon="FlaskConical"></i><span>Test inputs</span>
-              </button>
-              <button id="benchTab">
-                <i data-icon="ChartNoAxesColumn"></i>Benchmark
-              </button>
-              <button id="checkTab">
-                <i data-icon="ShieldCheck"></i>Checks
-              </button>
-            </div>
-            <button id="pass" class="pill"></button>
+          <div class="feedback">
+            <div id="status" role="status">Starting the local compiler…</div>
+            <span class="private"
+              ><svg viewBox="0 0 24 24">
+                <rect x="5" y="10" width="14" height="11" rx="2" />
+                <path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg
+              >Code stays in your browser</span
+            >
           </div>
-          <div class="content" id="test"></div>
-          <div class="content" id="bench" hidden></div>
-          <div class="content" id="checks" hidden></div>
-          <div class="content" id="challenge" hidden></div>
-        </section>
-      </div>
-      <footer>
-        <div>
-          <span class="live"></span
-          ><span id="local">Runs locally in your browser</span>
         </div>
-        <div>
+        <noscript
+          >Enable JavaScript to run the example in your browser.</noscript
+        >
+      </section>
+      <section id="how" aria-labelledby="howHeading">
+        <div class="explain">
+          <div class="eyebrow"><i></i> How it works</div>
+          <h2 id="howHeading">From your build to <em>their server.</em></h2>
+          <p>
+            Your customer has root access. They can read every file you
+            deliver. Running the original function during your build lets
+            you leave it off their server.
+          </p>
           <a
-            href="https://github.com/spartand0/OBV-Spar/blob/main/POLICY.md"
-            target="_blank"
-            rel="noopener"
-            >Policy reference <i data-icon="ArrowUpRight"></i></a
-          ><a href="licenses.txt" target="_blank">Licenses</a>
+            href="https://github.com/spartand0/OBV-Spar/blob/main/POLICY.md#outcomes-only"
+            >Read the build guide <svg><use href="#arrow" /></svg
+          ></a>
         </div>
-      </footer>
+        <ol>
+          <li>
+            <h3>Choose the inputs.</h3>
+            <p>
+              You declare which calls you support. Here,
+              <code>quote(6)</code> is valid. The delivered module rejects
+              <code>quote(21)</code>.
+            </p>
+          </li>
+          <li>
+            <h3>Calculate every price in CI.</h3>
+            <p>
+              Obv-Spar runs your function on every allowed input. It builds a
+              new lookup module from those prices and checks each answer against
+              the original.
+            </p>
+          </li>
+          <li>
+            <h3>Deliver a working function.</h3>
+            <p>
+              Your customer calls <code>quote(seats)</code> locally. They need
+              no API connection or compiler. The lookup and all 20 prices are
+              visible to them.
+            </p>
+          </li>
+        </ol>
+      </section>
+      <section class="fit" aria-labelledby="why">
+        <h2 id="why">Is it right for your project?</h2>
+        <details open>
+          <summary>Why choose it over a minifier?</summary>
+          <p>
+            Minification shortens a program while keeping its logic in the
+            delivered file. With <code>--outcomes-only</code>, Obv-Spar builds
+            new code from the allowed inputs and results. A formula and a
+            handwritten table can produce byte-for-byte identical packages.
+          </p>
+        </details>
+        <details>
+          <summary>Which code can I use?</summary>
+          <p>
+            Start with one deterministic function that has a finite list of
+            inputs, such as shipping rates, discount tiers or feature
+            eligibility. Keep database queries, network calls and open-ended
+            inputs in the surrounding application. An ordinary bundle can still
+            contain your implementation.
+          </p>
+        </details>
+        <details>
+          <summary>What can a customer with root access recover?</summary>
+          <p>
+            They can read the entire lookup, copy its behavior and infer a
+            plausible formula. Keep credentials and sensitive outputs out of the
+            module. This mode makes sense when the answers are safe to share and
+            the original implementation matters.
+          </p>
+        </details>
+        <details>
+          <summary>What if several private rules disagree?</summary>
+          <p>
+            Obv-Spar can stop at the first difference or, if you explicitly
+            allow a new public API, find common categories such as low, medium
+            and high. Try <code>npm run demo:counterfactuals</code> in a
+            checkout to see what 256 different rules can agree on.
+            <a
+              href="https://github.com/spartand0/OBV-Spar/blob/main/POLICY.md#counterfactuals"
+              >See the example</a
+            >
+          </p>
+        </details>
+      </section>
     </main>
-    <dialog id="modal">
-      <div class="bar">
-        <h2 id="modalTitle"></h2>
-        <button id="close" aria-label="Close"><i data-icon="X"></i></button>
+    <footer class="wrap">
+      <span>Obv-Spar</span
+      ><a href="https://github.com/spartand0/OBV-Spar#quickstart">Quickstart</a
+      ><a href="./editor.html">Advanced editor</a
+      ><a href="licenses.txt">Licenses</a>
+    </footer>
+    <dialog id="delivery" aria-labelledby="deliveryTitle">
+      <div class="panel-head">
+        <strong id="deliveryTitle">What ships</strong
+        ><button id="dismiss" aria-label="Close">✕</button>
       </div>
-      <div id="modalBody"></div>
+      <p>
+        This is the actual module the slider calls. It contains all 20 prices.
+        Anyone with the file can copy them.
+      </p>
+      <pre id="clientCode" tabindex="0"></pre>
+      <button class="button" id="save">
+        Download index.mjs
+        <svg viewBox="0 0 24 24">
+          <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" />
+        </svg>
+      </button>
     </dialog>
-    <div id="toast" hidden role="status"></div>
-    <noscript>This playground requires JavaScript and WebAssembly.</noscript>
-    <script type="module" src="app.js"></script>
+    <script src="home.js" type="module"></script>
   </body>
 </html>

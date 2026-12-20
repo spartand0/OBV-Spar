@@ -129,13 +129,3 @@ export function total(prices) {
     code: __NODE_EXAMPLE__,
   },
 ]
-export const table = `// Another private implementation
-export function fee(units: number): number {
-  const prices = [
-    125, 125, 125, 125,
-    150, 150, 150, 150,
-    175, 175, 175, 175,
-    200, 200, 200, 200
-  ]
-  return prices[units]
-}`
