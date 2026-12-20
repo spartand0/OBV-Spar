@@ -9,7 +9,15 @@ async function main() {
   const spec = JSON.parse(fs.readFileSync('spec.json', 'utf8'))
   const api = require(path.resolve('vendor.cjs'))
   if (spec.outcomesOnly) {
-    const tables = require('./outcomes.cjs').observe(spec, api)
+    let tables
+    if (spec.counterfactuals) {
+      const result = require('./counterfactual.cjs').synthesize(spec, api)
+      tables = result.tables
+      fs.writeFileSync('assessment.json', JSON.stringify(result.reports), {
+        flag: 'wx',
+        mode: 0o600,
+      })
+    } else tables = require('./outcomes.cjs').observe(spec, api)
     fs.writeFileSync('outcomes.json', JSON.stringify(tables), {
       flag: 'wx',
       mode: 0o600,

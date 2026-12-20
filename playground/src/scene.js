@@ -251,7 +251,7 @@ export function illuminate(canvas) {
     ratio = 1
   const draw = (now, resized = false) => {
     raf = 0
-    if (!active || !w || !h || document.hidden) return
+    if (!w || !h || (!resized && (!active || document.hidden))) return
     if (!resized && !paused && now - previous < 32) {
       schedule()
       return
@@ -461,9 +461,10 @@ export function illuminate(canvas) {
       schedule()
     }
   }
+  canvas.addEventListener('contextrestored', schedule)
   new ResizeObserver(resize).observe(canvas)
   new IntersectionObserver((entries) => {
-    active = entries[0].isIntersecting
+    active = entries[entries.length - 1].isIntersecting
     schedule()
   }).observe(canvas)
   canvas.onpointerdown = (e) => {

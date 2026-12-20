@@ -79,7 +79,14 @@ function prepare(source, spec, define) {
       const info = fs.lstatSync(file)
       if (!info.isFile() || info.size > 10 * 1024 * 1024)
         throw Error('Invalid outcomes file')
-      return JSON.parse(fs.readFileSync(file, 'utf8'))
+      return {
+        tables: JSON.parse(fs.readFileSync(file, 'utf8')),
+        reports: spec.counterfactuals
+          ? JSON.parse(
+              fs.readFileSync(path.join(dir, 'assessment.json'), 'utf8'),
+            )
+          : undefined,
+      }
     }
     return {
       contents: fs.readFileSync(path.join(dir, 'public.mjs'), 'utf8'),
@@ -168,7 +175,7 @@ function createPolicy(
       'functions',
       'machines',
       'projections',
-      ...(outcomesOnly ? ['publicStrings'] : []),
+      ...(outcomesOnly ? ['publicStrings', 'counterfactuals'] : []),
     ])
     if (mod.projections !== undefined) {
       if (edition !== 'A' && !combined)
@@ -210,6 +217,8 @@ function createPolicy(
       )
     )
       throw Error('Expected unique named exports')
+    if (Object.hasOwn(mod, 'counterfactuals'))
+      require('./counterfactual.cjs').validate(mod)
     modules.set(source, mod)
   }
   const stats = {
@@ -226,6 +235,7 @@ function createPolicy(
     .digest()
     .readUInt32LE(0)
   const assessments = []
+  const counterfactuals = []
   if (!outcomesOnly && (edition === 'B' || edition === 'D')) {
     if (!Array.isArray(expose) || !expose.length)
       throw Error('Workflow editions require explicit --expose names')
@@ -278,11 +288,19 @@ function createPolicy(
       seed,
       publicStrings: mod.publicStrings,
     }
-    const tables = prepare(
+    const { tables, reports } = prepare(
       entry,
-      { ...contract, projections: mod.projections, outcomesOnly: true },
+      {
+        ...contract,
+        projections: mod.projections,
+        outcomesOnly: true,
+        counterfactuals: mod.counterfactuals
+          ? Object.fromEntries(names.map((n) => [n, mod.counterfactuals[n]]))
+          : undefined,
+      },
       define,
     )
+    if (reports) for (const r of reports) counterfactuals.push(r)
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'obv-public-'))
     try {
       const core = require('./editions.cjs')
@@ -356,6 +374,7 @@ function createPolicy(
     checkGraph,
     hidden,
     assessments,
+    counterfactuals,
     expose,
     capabilities,
     disclosure: plan.disclosure,

@@ -16,6 +16,7 @@ cli=./node_modules/.bin/obv-spar
 "$cli" --version
 "$cli" doctor
 "$cli" demo
+node node_modules/obv-spar/examples/counterfactual/demo.cjs
 "$cli" init starter
 "$cli" keygen keys
 "$cli" build starter/index.ts --policy starter/policy.json --mode portable --key keys/signing.pem --out starter-client > starter.json
@@ -40,7 +41,21 @@ sh node_modules/obv-spar/ci/release.sh >receipt.json
 mkdir client
 tar -xzf delivery.tgz -C client
 "$cli" verify client --public-key keys/verify.pem --pin "$(node -p "require('./receipt.json').pin")" --customer demo
+cp -R node_modules/obv-spar/examples/counterfactual .
 for edition in A B C D; do
+  "$cli" build counterfactual/vendor/calibration.ts --policy counterfactual/policy.json --outcomes-only --edition "$edition" --key keys/signing.pem --out "bands-$edition" > "bands-$edition.json"
+  "$cli" verify "bands-$edition" --outcomes-only --public-key keys/verify.pem
+  node - "$edition" <<'NODE'
+const assert = require('node:assert/strict')
+const dir = './bands-' + process.argv[2]
+const api = require(dir + "/index.cjs")
+assert.deepEqual(Object.keys(api), ['band'])
+assert.equal(require(dir + '.json').assessment.counterfactuals[0].publicValues, 4)
+for (let i = 0; i < 16; i++) assert.equal(api.band(i), ['idle','normal','warm','hot'][i >> 2])
+const fs = require('node:fs')
+for (const name of fs.readdirSync(dir))
+  assert.doesNotMatch(fs.readFileSync(dir + '/' + name, 'utf8'), /mirrored|shifted|calibration|counterfactuals/)
+NODE
   OBV_ENTRY=device/workflow.ts OBV_EDITION="$edition" OBV_WORKFLOW=measure OBV_OUT="$edition.tgz" sh node_modules/obv-spar/ci/release.sh >"$edition.json"
   mkdir "$edition"
   tar -xzf "$edition.tgz" -C "$edition"

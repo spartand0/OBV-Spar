@@ -429,12 +429,15 @@ async function build({
     )
     scan(fs.readFileSync(path.join(stage, 'manifest.json')), policy)
     if (fs.existsSync(dest)) throw new Error('Destination already exists')
-    if (edition && onAssessment) {
+    if ((edition || policy?.counterfactuals.length) && onAssessment) {
       // A delayed review must not publish a changed staging tree or overwrite
       // an output created by another task while the callback was running.
       const pin = digest(fs.readFileSync(path.join(stage, 'manifest.json')))
       await onAssessment({
-        edition,
+        edition: edition ?? 'Base',
+        counterfactuals: policy.counterfactuals.length
+          ? policy.counterfactuals
+          : undefined,
         workflow: !outcomesOnly && (edition === 'B' || edition === 'D'),
         exposed: expose?.slice(),
         modules: policy.assessments,

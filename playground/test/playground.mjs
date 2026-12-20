@@ -81,6 +81,27 @@ const snap = async (name) => {
       fullPage: true,
     })
 }
+async function verifyDownload(saved, folder) {
+  const files = unzipSync(readFileSync(await (await saved).path()))
+  const client = join(scratch, folder)
+  mkdirSync(client)
+  for (const n of [
+    'index.mjs',
+    'package.json',
+    'manifest.json',
+    'signature.bin',
+  ])
+    writeFileSync(join(client, n), files['client/' + n])
+  assert.equal(
+    JSON.parse(readFileSync(join(client, 'manifest.json'))).outcomesOnly,
+    true,
+  )
+  compiler.verify(client, Buffer.from(files['verify.pem']), {
+    customer: 'demo',
+    outcomesOnly: true,
+  })
+  return client
+}
 page.setDefaultTimeout(8000)
 const edit = async (id, code) => {
   const loc = find(id).locator('.cm-content')
@@ -88,6 +109,81 @@ const edit = async (id, code) => {
 }
 try {
   await page.goto(dest)
+  await page.waitForFunction(
+    () => !document.getElementById('openEvidence').disabled,
+    null,
+    { timeout: 45000 },
+  )
+  await page.evaluate(() => document.fonts.ready)
+  await snap('game')
+  await wait('gameAnswer', '2')
+  await click('openEvidence')
+  await wait('publicCode', 'level')
+  const caseDownload = page.waitForEvent('download')
+  await click('getTarget')
+  const targetFolder = await verifyDownload(caseDownload, 'target')
+  const { level } = await import(
+    pathToFileURL(join(targetFolder, 'index.mjs')).href
+  )
+  for (let n = 0; n < 1024; n++) assert.equal(level(n), n >> 8)
+  await click('close')
+  await find('gameInput').fill('767')
+  await wait('gameAnswer', '2')
+  await click('pick0')
+  await click('pick2')
+  await click('checkCase')
+  await wait('modalTitle', 'Case solved')
+  await wait('modalBody', '256 private models')
+  await wait('modalBody', '767')
+  await snap('reveal')
+  await click('diff1')
+  await wait('modalBody', 'differing offsets')
+  await click('close')
+  await click('checkCase')
+  const opened = page.waitForEvent('popup')
+  await click('openRule')
+  const match = await opened
+  await match
+    .locator('#client')
+    .getByText('2', { exact: true })
+    .waitFor({ timeout: 30000 })
+  assert.equal(
+    await match.locator('#test input[type=number]').inputValue(),
+    '767',
+  )
+  assert.match(
+    await match.locator('#src .cm-content').innerText(),
+    /Math.floor/,
+  )
+  await match.close()
+  await click('checkCase')
+  await click('nextCase')
+  await wait('gameAnswer', '1')
+  for (const i of [0, 1, 2]) await click('pick' + i)
+  await click('checkCase')
+  await wait('modalTitle', 'Case solved')
+  await click('nextCase')
+  await wait('gameAnswer', '1')
+  await click('pick0')
+  await click('checkCase')
+  await wait('modalTitle', 'Take another look')
+  await click('close')
+  await click('pick0')
+  await click('pick1')
+  await click('checkCase')
+  await wait('modalTitle', 'Case solved')
+  await click('close')
+  await page.setViewportSize({ width: 320, height: 800 })
+  assert(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  )
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.locator('.gameLinks a[href="#playground"]').click()
+  console.log(
+    'Passed all 3 source cases, real package comparisons and a wrong answer',
+  )
   await result()
   await wait('client', '150')
   await page.evaluate(() => document.fonts.ready)
@@ -133,24 +229,7 @@ try {
   await click('download')
   const saved = page.waitForEvent('download')
   await click('zip0')
-  const files = unzipSync(readFileSync(await (await saved).path()))
-  const client = join(scratch, 'client')
-  mkdirSync(client)
-  for (const n of [
-    'index.mjs',
-    'package.json',
-    'manifest.json',
-    'signature.bin',
-  ])
-    writeFileSync(join(client, n), files['client/' + n])
-  assert.equal(
-    JSON.parse(readFileSync(join(client, 'manifest.json'))).outcomesOnly,
-    true,
-  )
-  compiler.verify(client, Buffer.from(files['verify.pem']), {
-    customer: 'demo',
-    outcomesOnly: true,
-  })
+  const client = await verifyDownload(saved, 'client')
   assert.equal(
     (await import(pathToFileURL(join(client, 'index.mjs')).href)).fee(6),
     150,

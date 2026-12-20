@@ -1,0 +1,23 @@
+{
+  "private": ["vendor"],
+  "modules": [
+    {
+      "file": "vendor/calibration.ts",
+      "functions": { "band": [{ "min": 0, "max": 15 }] },
+      "publicStrings": ["idle", "normal", "warm", "hot"],
+      "counterfactuals": {
+        "band": {
+          "variants": ["linear", "shifted", "mirrored"],
+          "mode": "classes",
+          "minClasses": 4,
+          "labels": [
+            { "at": [0], "value": "idle" },
+            { "at": [4], "value": "normal" },
+            { "at": [8], "value": "warm" },
+            { "at": [12], "value": "hot" }
+          ]
+        }
+      }
+    }
+  ]
+}

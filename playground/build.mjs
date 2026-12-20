@@ -22,7 +22,7 @@ execFileSync('rustc', [
   out + 'compiler.wasm',
 ])
 fs.copyFileSync('node_modules/esbuild-wasm/esbuild.wasm', out + 'esbuild.wasm')
-const fonts = ['inter', 'jetbrains-mono', 'manrope']
+const fonts = ['inter', 'jetbrains-mono', 'manrope', 'space-grotesk']
 for (const f of fonts)
   fs.copyFileSync(
     'node_modules/@fontsource-variable/' +
@@ -36,7 +36,11 @@ fs.copyFileSync(
   'node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2',
   out + 'serif.woff2',
 )
-const css = ['style.css', 'studio.css', 'bytes.css']
+fs.copyFileSync(
+  'node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2',
+  out + 'anton.woff2',
+)
+const css = ['style.css', 'studio.css', 'bytes.css', 'game.css']
   .map((f) => fs.readFileSync(f, 'utf8'))
   .join('\n')
 fs.writeFileSync(
@@ -92,6 +96,9 @@ for (const file of Object.keys(built.metafile.inputs)) {
     )
   }
 }
+notices.add(
+  'Anton\n' + fs.readFileSync('node_modules/@fontsource/anton/LICENSE', 'utf8'),
+)
 fs.writeFileSync(out + 'licenses.txt', Array.from(notices).join('\n\n'))
 for (const f of ['index.html', 'mark.svg']) fs.copyFileSync(f, out + f)
 fs.writeFileSync(out + '.nojekyll', '')

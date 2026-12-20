@@ -6,34 +6,36 @@
     <meta name="theme-color" content="#07080c" />
     <meta
       name="description"
-      content="Edit TypeScript or JavaScript, compile finite rules to portable client code and test every result in your browser. Compare two different programs that produce identical client files."
+      content="Can you tell which code shipped? Inspect a compiled package, test its behavior and pick every matching program. Then try your own JavaScript or TypeScript in the browser."
     />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
-    <meta property="og:title" content="Obv-Spar · Compiler playground" />
+    <meta property="og:title" content="Which code shipped? · Obv-Spar" />
     <meta
       property="og:image"
-      content="https://raw.githubusercontent.com/spartand0/OBV-Spar/main/.github/playground.png"
+      content="https://raw.githubusercontent.com/spartand0/OBV-Spar/main/.github/source-game.png"
     />
     <link rel="icon" href="mark.svg" />
     <link rel="stylesheet" href="style.css" />
-    <title>Compiler playground · Obv-Spar</title>
+    <title>Which code shipped? · Obv-Spar</title>
   </head>
-  <body>
+  <body class="playing">
+    <div id="game" hidden></div>
     <header>
       <div class="wrap header">
-        <a class="brand" href="#playground"
+        <a class="brand" href="#game" title="Play the source game"
           ><img src="mark.svg" alt="" />Obv-Spar
           <span class="version">v0.9.0-rc.1</span></a
         >
         <nav aria-label="Main">
+          <a href="#game">Game</a>
           <a href="#playground" id="navPlay" class="active"
             ><i data-icon="CodeXml"></i>Playground</a
           >
           <a href="#challenge" id="navChallenge"
-            ><i data-icon="GitMerge"></i>Source challenge</a
+            ><i data-icon="GitMerge"></i>Compare</a
           >
           <button id="guide"><i data-icon="BookOpen"></i>Guide</button>
         </nav>

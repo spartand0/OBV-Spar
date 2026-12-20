@@ -1,3 +1,5 @@
+import { setupGame } from './game'
+import { candidate, rounds, settings } from './rounds'
 import { byteMap, signal } from './bytes'
 import { illuminate } from './scene'
 import {
@@ -780,7 +782,12 @@ $('file').onchange = async () => {
   await readModules(files)
 }
 document.addEventListener('keydown', (e) => {
-  if ($('modal').open || e.defaultPrevented) return
+  if (
+    $('modal').open ||
+    e.defaultPrevented ||
+    document.body.classList.contains('playing')
+  )
+    return
   if (e.key === 'Escape' && document.body.classList.contains('focused'))
     $('focusMode').click()
   if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
@@ -1206,11 +1213,55 @@ for (const id of ['minInput', 'maxInput']) {
     changed()
   }
 }
-window.addEventListener('hashchange', route)
-if (location.hash === '#node') $('example').value = String(samples.length - 1)
-load(samples[Number(val('example'))])
-if (location.hash === '#challenge') route()
-else run()
+const startGame = setupGame({
+  modal,
+  inspect: (a, b, id) => {
+    text('modalTitle', 'Target vs. ' + id)
+    const file = (p, title) => ({
+      name: p.filename,
+      bytes: p.files[p.filename],
+      title,
+    })
+    byteMap($('modalBody'), file(a, 'Target'), file(b, 'Candidate ' + id), true)
+  },
+})
+let loaded = false
+function switchScreen() {
+  const game = !location.hash || location.hash === '#game'
+  document.body.classList.toggle('playing', game)
+  document.title = game
+    ? 'Which code shipped? · Obv-Spar'
+    : 'Compiler playground · Obv-Spar'
+  show('game', game)
+  if ($('modal').open) $('modal').close()
+  if (game) {
+    startGame()
+    return
+  }
+  if (!loaded) {
+    loaded = true
+    if (location.hash === '#node')
+      $('example').value = String(samples.length - 1)
+    const example = /^#case-([0-2])-([0-2])-(\d+)$/.exec(location.hash)
+    if (example) {
+      const r = rounds[+example[1]]
+      load({
+        ...settings(r),
+        label: 'Case ' + (+example[1] + 1),
+        file: r.name,
+        code: candidate(r, +example[2]),
+        params: ['n'],
+        args: [+example[3]],
+      })
+    } else load(samples[Number(val('example'))])
+    if (location.hash === '#challenge') route()
+    else run()
+  } else route()
+  src.measure()
+  out.measure()
+}
+window.addEventListener('hashchange', switchScreen)
+switchScreen()
 if (
   'serviceWorker' in navigator &&
   (location.protocol === 'https:' || location.search === '?offline')

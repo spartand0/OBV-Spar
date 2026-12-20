@@ -10,7 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://spartand0.github.io/OBV-Spar/"><b>Open playground ↗</b></a> ·
+  <a href="https://spartand0.github.io/OBV-Spar/"><b>Play Which code shipped? ↗</b></a> ·
+  <a href="https://spartand0.github.io/OBV-Spar/#playground"><b>Open playground</b></a> ·
   <a href="https://spartand0.github.io/OBV-Spar/#challenge"><b>Source challenge</b></a> ·
   <a href="#quickstart">Quickstart</a> ·
   <a href="POLICY.md">Write a policy</a> ·
@@ -22,6 +23,32 @@
 # Can you tell which source we shipped?
 
 **Obv-Spar** is an offline JavaScript and TypeScript compiler. It lets you deliver a working library to a customer with root access while keeping selected implementations on your build machine.
+
+[![Which code shipped? Inspect a compiled package, test its answers and choose every matching program.](.github/source-game.png)](https://spartand0.github.io/OBV-Spar/)
+
+[**Play three rounds in your browser**](https://spartand0.github.io/OBV-Spar/). Open the yellow folder, try different inputs and pick every source that produces the same files. The browser builds each candidate and compares the bytes.
+
+## What if the private implementations disagree?
+
+In the [counterfactual compilation demo](examples/counterfactual/demo.cjs), 256 calibration functions disagree on **every single input**. You want to publish a temperature band while keeping the individual scores on your build machine.
+
+Obv-Spar finds the most detailed grouping of scores that gives the same answer for every listed model at each input. You choose names for the groups and how many groups the API needs. If the compiler cannot meet that requirement, the build stops.
+
+```sh
+npm ci
+npm run demo:counterfactuals
+```
+
+| What the demo checks | Result |
+| --- | --- |
+| Private models × inputs | 256 × 1,024 = 262,144 evaluations before replay |
+| First disagreement with exact answers required | Input 0, build stopped |
+| Public API with grouping enabled | 1,024 scores → idle, normal, warm, hot |
+| Compared with a two-model build and a handwritten reference | All four files identical, including the signature |
+
+Grouping changes the API. Use `exact` when you need the original answers. Both options require a finite domain. Anyone can still copy the public behavior. [Read the rules](POLICY.md#counterfactuals) or try the [small TypeScript example](examples/counterfactual/policy.json).
+
+## What if two sources already agree?
 
 Imagine a pricing function with 16 allowed inputs. One developer wrote a formula. Another wrote a table.
 
@@ -51,7 +78,7 @@ quote(6) → {"cents":150}
 
 ## Ship the answers. Keep the implementation.
 
-**Outcomes only** is available on `main` and in the [playground](https://spartand0.github.io/OBV-Spar/). It builds a portable library from a finite input contract and verified public results. A build stops if it would require a public wrapper or an unapproved text result. You can require this mode again when verifying the signed release.
+**Outcomes only** is available on `main` and in the [playground](https://spartand0.github.io/OBV-Spar/#playground). It builds a portable library from a finite input contract and verified public results. A build stops if it would require a public wrapper or an unapproved text result. You can require this mode again when verifying the signed release.
 
 [See the test](test/outcomes.test.cjs) that compiles three different implementations of the same rule in five configurations. Within each configuration, the module, package metadata, manifest and signature must all match byte for byte. The [source challenge](https://spartand0.github.io/OBV-Spar/#challenge) lets you try it with two implementations and inspect the byte map.
 
@@ -71,11 +98,11 @@ This returns `150`. Only the declared `fee` function ships. Keep the key directo
 
 ### Try it in your browser
 
-[Open the live playground](https://spartand0.github.io/OBV-Spar/) and move the pricing slider. Edit the formula or [compare two implementations](https://spartand0.github.io/OBV-Spar/#challenge). The browser runs the shared compiler via WebAssembly and checks the downloaded module in QuickJS. The app keeps pasted code on your device.
+[Open the live playground](https://spartand0.github.io/OBV-Spar/#playground) and move the pricing slider. Edit the formula or [compare two implementations](https://spartand0.github.io/OBV-Spar/#challenge). The browser runs the shared compiler via WebAssembly and checks the downloaded module in QuickJS. The app keeps pasted code on your device.
 
 You can also [build a Node module](https://spartand0.github.io/OBV-Spar/#node). Native dependencies run on the target host. Bundle mode keeps implementation logic visible. See the [playground guide](https://github.com/spartand0/OBV-Spar/tree/main/playground) for supported workflows.
 
-[![Obv-Spar playground with a TypeScript pricing function, compiled JavaScript and matching results for all 16 inputs](.github/playground.png)](https://spartand0.github.io/OBV-Spar/)
+[![Obv-Spar playground with a TypeScript pricing function, compiled JavaScript and matching results for all 16 inputs](.github/playground.png)](https://spartand0.github.io/OBV-Spar/#playground)
 
 ### Run the client with no install
 

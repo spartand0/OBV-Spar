@@ -24,7 +24,7 @@ All paths are relative to the policy. Keep configuration and private files outsi
 
 ## Outcomes only
 
-With `--outcomes-only` or `build({ outcomesOnly: true, ... })`, point the entry at the one declared private module. Obv-Spar evaluates its named functions in a separate process and replays every tuple in reverse order. The process returns only arrays of scalar results. The emitter validates these against the declared domains, renders fresh lookup functions, and replays the final module before signing. The public bundler never receives the private entry or an application wrapper. The CLI runs trusted build code and is not a sandbox.
+With `--outcomes-only` or `build({ outcomesOnly: true, ... })`, point the entry at the one declared private module. Obv-Spar evaluates its named functions in a separate process and replays every tuple in reverse order. The emitter receives only arrays of scalar results from the process. Optional assessment counts stay on the build machine. The emitter validates these against the declared domains, renders fresh lookup functions, and replays the final module before signing. The public bundler never receives the private entry or an application wrapper. The CLI runs trusted build code and is not a sandbox.
 
 ```json
 {
@@ -41,6 +41,29 @@ With `--outcomes-only` or `build({ outcomesOnly: true, ... })`, point the entry 
 - By default all declared functions ship in sorted order. Use `--expose` or the customer export list to narrow them. A through D operate on the results. Optional projection helpers are checked privately. The public output omits the private classifications.
 - This mode produces portable CJS or ESM. Use the standard build for public wrapper logic, machines, Node bytecode or performance gates. Strict builds reject those options and ordinary bundling settings. Use a trusted deployment key and `obv-spar verify client --public-key keys/verify.pem --outcomes-only` to reject a signed ordinary bundle. The verifier checks the signed declaration and inventory. It cannot establish what an untrusted signer compiled.
 - Compare releases with the same public names, ordered domains, outcomes, compiler and build settings, customer and signing key. Equivalent implementations can produce identical files. The facts that a customer sees, such as the allowed inputs, API names and all delivered prices, can support accurate guesses or complete behavioral clones.
+
+## Counterfactuals
+
+Use `--outcomes-only` with [this policy](examples/counterfactual/policy.json) and [these three alternatives](examples/counterfactual/vendor/calibration.ts). From the repository root, after installing dependencies and creating a signing key, run
+
+```sh
+node src/cli.cjs build examples/counterfactual/vendor/calibration.ts --policy examples/counterfactual/policy.json --outcomes-only --key keys/signing.pem --out band-client
+node src/cli.cjs verify band-client --public-key keys/verify.pem --outcomes-only
+node -p 'require("./band-client").band(6)'
+```
+
+The example returns `normal`. Each key in `functions` needs a corresponding rule in `counterfactuals`. Each rule lists 2 to 1,024 distinct private function exports in `variants`. They must accept the same arguments. The sum of input counts multiplied by variant counts across the selected functions must fit the module budget of 262,144 cells. The compiler also replays each variant. Machines and explicit projections cannot be combined with this option.
+
+- **`exact`** preserves the scalar output. A disagreement stops the build and identifies the first differing public input. For example, use `{"mode":"exact","variants":["first","second"]}`.
+- **`classes`** creates a new public function with a different name from the private variants. Its result is a group ID starting at zero, numbered by the first input in each group. Set `minClasses` to reject a result with too few groups. The default and minimum are both 2. For text results, supply one `{"at":[6],"value":"normal"}` anchor per group, with distinct values approved in `publicStrings`. The build rejects conflicting anchors.
+
+### How grouping works
+
+Suppose two variants return scores 10 and 11 at the first input, 11 and 12 at the second, and 30 and 31 at the third. A single mapping from score to public answer must give 10 and 11 the same answer. The shared 11 forces 12 into that group too. The compiler keeps 30 and 31 in a second group. The resulting public answers are `[0, 0, 1]`.
+
+Every merge follows from one of these equality requirements. Keeping the remaining groups separate gives the finest possible grouping for a single deterministic mapping of the raw score. The compiler checks the mapping against every observed result. The client runs a lookup without loading the alternatives. The CLI prints counts in `assessment.counterfactuals` and the JS API exposes them to `onAssessment`. Keep this report private.
+
+The guarantee covers only those alternatives and inputs. Changing the list of models or the input order can change the groups or their IDs. Review the resulting behavior before shipping it. The partition itself is public and can disclose patterns in the underlying rules. Identical files require identical public behavior and matching build settings as described above.
 
 ## Functions
 

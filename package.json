@@ -31,7 +31,8 @@
     "demo": "node src/cli.cjs demo",
     "doctor": "node src/cli.cjs doctor",
     "test:package": "sh test/pack.sh",
-    "test:rust": "cargo test --offline --locked --manifest-path rust/Cargo.toml"
+    "test:rust": "cargo test --offline --locked --manifest-path rust/Cargo.toml",
+    "demo:counterfactuals": "node examples/counterfactual/demo.cjs"
   },
   "dependencies": {
     "acorn": "8.19.2",

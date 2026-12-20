@@ -31,7 +31,17 @@ export interface Elimination {
   legalComments: 'external' | 'none'
 }
 export interface Assessment {
-  edition: 'A' | 'B' | 'C' | 'D'
+  edition: 'Base' | 'A' | 'B' | 'C' | 'D'
+  /** Vendor-only counts for the declared private alternatives. */
+  counterfactuals?: Array<{
+    name: string
+    mode: 'exact' | 'classes'
+    inputs: number
+    variants: number
+    disputed: number
+    rawValues: number
+    publicValues: number
+  }>
   customer: string
   disclosures: Array<{
     export: string

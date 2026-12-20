@@ -1,6 +1,8 @@
 # Obv-Spar browser playground
 
-[Open the playground](https://spartand0.github.io/OBV-Spar/) · [Compare two sources](https://spartand0.github.io/OBV-Spar/#challenge) · [Try a Node module](https://spartand0.github.io/OBV-Spar/#node)
+[Play Which code shipped?](https://spartand0.github.io/OBV-Spar/) · [Open the editor](https://spartand0.github.io/OBV-Spar/#playground) · [Compare two sources](https://spartand0.github.io/OBV-Spar/#challenge) · [Try a Node module](https://spartand0.github.io/OBV-Spar/#node)
+
+The opening game builds a target from synthetic models using the [counterfactual compiler](../POLICY.md#counterfactuals). Open the folder, test inputs and select every candidate that produces identical files. The browser compiles each source separately. Check your answer to compare bytes and see the first differing input when one exists. **Edit a match** opens an example in a new tab. The editor also has its own direct link at `#playground`.
 
 The editors run on CodeMirror. A dedicated worker runs esbuild and the same Rust layout compiler as the CLI via WebAssembly. Each source and client module has a separate QuickJS context with time and memory limits. Pasted programs have no host callbacks for DOM, networking, Node APIs or file access. The application uses local dependencies and makes no upload request for your code. Treat the playground as a demo and use synthetic inputs. Inspect any downloads before executing them outside the interpreter.
 
