@@ -46,6 +46,7 @@ export function shipping(service, kg) {
     label: 'Sensor readings',
     file: 'sensor',
     name: 'action',
+    publicStrings: ['idle', 'watch', 'stop'],
     domain: [{ min: 0, max: 99 }],
     args: [64],
     params: ['reading'],

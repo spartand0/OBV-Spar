@@ -22,6 +22,26 @@ A normal build bundles all reachable application logic. An optional JSON policy 
 
 All paths are relative to the policy. Keep configuration and private files outside the delivered directory. Apply it with `--policy examples/device/policy.json`, the programmatic `policy` file path or OBV_POLICY in CI. The policy is trusted build input. Never enable a policy from an unreviewed submission on a runner with signing credentials.
 
+## Outcomes only
+
+With `--outcomes-only` or `build({ outcomesOnly: true, ... })`, point the entry at the one declared private module. Obv-Spar evaluates its named functions in a separate process and replays every tuple in reverse order. The process returns only arrays of scalar results. The emitter validates these against the declared domains, renders fresh lookup functions, and replays the final module before signing. The public bundler never receives the private entry or an application wrapper. The CLI runs trusted build code and is not a sandbox.
+
+```json
+{
+  "private": ["vendor"],
+  "modules": [{
+    "file": "vendor/decision.ts",
+    "functions": { "decision": [{ "min": 0, "max": 100 }] },
+    "publicStrings": ["allow", "review"]
+  }]
+}
+```
+
+- Use deterministic synchronous functions with finite inputs. Numbers, booleans and null are accepted by default. Approve each possible text result with the module's `publicStrings` list. The list is checked on the build host. All returned values, including any secrets encoded in numbers or approved strings, are public.
+- By default all declared functions ship in sorted order. Use `--expose` or the customer export list to narrow them. A through D operate on the results. Optional projection helpers are checked privately. The public output omits the private classifications.
+- This mode produces portable CJS or ESM. Use the standard build for public wrapper logic, machines, Node bytecode or performance gates. Strict builds reject those options and ordinary bundling settings. Use a trusted deployment key and `obv-spar verify client --public-key keys/verify.pem --outcomes-only` to reject a signed ordinary bundle. The verifier checks the signed declaration and inventory. It cannot establish what an untrusted signer compiled.
+- Compare releases with the same public names, ordered domains, outcomes, compiler and build settings, customer and signing key. Equivalent implementations can produce identical files. The facts that a customer sees, such as the allowed inputs, API names and all delivered prices, can support accurate guesses or complete behavioral clones.
+
 ## Functions
 
 For each declared named export, the builder calls the function for every argument tuple in the listed domain. Each axis is an inclusive safe-integer range or an enumeration of distinct finite numbers, booleans or strings. Outputs must be finite numbers, strings, booleans or null. Use deterministic synchronous functions with no side effects. A lookup is generated from those outputs alone, then all arguments are replayed in reverse order against the function and the generated module. Negative zero is unsupported. Inputs must have the exact declared arity. Invalid arguments throw RangeError in the release. The private source must be self-contained and bundleable to Node CommonJS. Use an explicit value domain that matches the published API.

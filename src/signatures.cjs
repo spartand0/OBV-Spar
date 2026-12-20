@@ -53,7 +53,10 @@ function verify(dir, publicKey, expected = {}) {
     !expected ||
     typeof expected !== 'object' ||
     Array.isArray(expected) ||
-    Object.keys(expected).some((k) => !['pin', 'customer'].includes(k))
+    (expected.outcomesOnly !== undefined && expected.outcomesOnly !== true) ||
+    Object.keys(expected).some(
+      (k) => !['pin', 'customer', 'outcomesOnly'].includes(k),
+    )
   )
     throw Error('Invalid verification expectations')
   if (!fs.lstatSync(dir).isDirectory())
@@ -71,6 +74,24 @@ function verify(dir, publicKey, expected = {}) {
   )
     throw new Error('Release signature verification failed')
   const meta = JSON.parse(bytes)
+  if (expected.outcomesOnly) {
+    const entry = meta.moduleFormat === 'esm' ? 'index.mjs' : 'index.cjs'
+    if (
+      meta.outcomesOnly !== true ||
+      meta.mode !== 'portable' ||
+      meta.isolation?.modules !== 1 ||
+      !Number.isSafeInteger(meta.isolation.functions) ||
+      meta.isolation.functions < 1 ||
+      !Number.isSafeInteger(meta.isolation.rows) ||
+      meta.isolation.rows < meta.isolation.functions ||
+      meta.isolation.machines !== 0 ||
+      !meta.files ||
+      Object.keys(meta.files).length !== 2 ||
+      !Object.hasOwn(meta.files, entry) ||
+      !Object.hasOwn(meta.files, 'package.json')
+    )
+      throw Error('Expected a signed outcomes-only release')
+  }
   if (expected.pin !== undefined && digest(bytes) !== expected.pin)
     throw Error('Release pin mismatch')
   if (expected.customer !== undefined && expected.customer !== meta.customer)

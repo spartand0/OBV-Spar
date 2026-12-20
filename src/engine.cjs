@@ -83,7 +83,7 @@ function inputs(axes, flat) {
   }
   return args
 }
-function generate(spec, api, compile) {
+function generate(spec, api, compile, collectOnly = false) {
   let remaining = MAX_CELLS,
     totalBytes = 0
   const stats = {
@@ -293,6 +293,7 @@ function generate(spec, api, compile) {
       }
     })
   }
+  if (collectOnly) return { tables: operations.map((op) => op.rows), checks }
   const plans = spec.edition ? compile(spec, operations, stats) : []
   const code = exports.map((render, i) => render(plans[i])).join('\n')
   ensure(byteLength(code) <= MAX_BYTES, 'Generated module too large')

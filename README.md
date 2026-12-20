@@ -49,6 +49,24 @@ quote(6) → {"cents":150}
 
 [Inspect the experiment](src/start.cjs) · [Read the private function](examples/starter/vendor/fees.ts) · [See its policy](examples/starter/policy.json)
 
+## Ship the answers. Keep the implementation.
+
+**Outcomes only** is available on `main` and in the [playground](https://spartand0.github.io/OBV-Spar/). It builds a portable library from a finite input contract and verified public results. A build stops if it would require a public wrapper or an unapproved text result. You can require this mode again when verifying the signed release.
+
+[See the test](test/outcomes.test.cjs) that compiles three different implementations of the same rule in five configurations. Within each configuration, the module, package metadata, manifest and signature must all match byte for byte. The [source challenge](https://spartand0.github.io/OBV-Spar/#challenge) lets you try it with two implementations and inspect the byte map.
+
+From a checkout of this repository, using Node 22 or 24, run
+
+```sh
+npm ci
+node src/cli.cjs keygen keys
+node src/cli.cjs build examples/starter/vendor/fees.ts --outcomes-only --policy examples/starter/policy.json --key keys/signing.pem --out fee-client
+node src/cli.cjs verify fee-client --outcomes-only --public-key keys/verify.pem
+node -p 'require("./fee-client").fee(6)'
+```
+
+This returns `150`. Only the declared `fee` function ships. Keep the key directory and policy on the build machine. Read the [limits and policy options](POLICY.md#outcomes-only) before choosing a delivery mode.
+
 ## Quickstart
 
 ### Try it in your browser

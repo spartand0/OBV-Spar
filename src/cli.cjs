@@ -13,17 +13,18 @@ obv-spar doctor [--json]        Check Node, esbuild, Rust and tar
 obv-spar --version
 obv-spar keygen KEYS
 obv-spar build ENTRY --out DIR --key KEYS/signing.pem [--mode bytecode|portable]
-                     [--customer ID] [--policy FILE] [--edition A|B|C|D] [--features features.json] [--exclude FILE ...]
+                     [--customer ID] [--policy FILE] [--outcomes-only] [--edition A|B|C|D] [--features features.json] [--exclude FILE ...]
                      [--platform node|browser] [--format cjs|esm] [--keep-names] [--expose NAME ...]
                      [--strip] [--drop-console] [--mangle-props REGEX] [--strip-legal]
                      [--baseline FILE --fixtures FILE --export NAME --max-overhead 5]
 obv-spar archive DIR --out FILE.tgz --public-key FILE --customer ID --target OS-ARCH-NODE [--pin SHA256]
 obv-spar seal DIR --out DIR --key KEYS/signing.pem
-obv-spar verify DIR --public-key KEYS/verify.pem [--customer ID] [--pin SHA256]
+obv-spar verify DIR --public-key KEYS/verify.pem [--customer ID] [--pin SHA256] [--outcomes-only]
 obv-spar run DIR --public-key KEYS/verify.pem [--customer ID] [--pin SHA256] -- [app arguments]
 
 Pass --key - to read a signing key from stdin in CI. Policy modules run on the build host.
-For B and D select public exports in policy customers or with --expose. Keep build JSON private.
+Use --outcomes-only with a private function entry and --policy to publish only generated lookups.
+For B and D workflows select public exports in policy customers or with --expose. Keep build JSON private.
 Use a fresh output directory. Feature names are uppercase boolean keys read as
 OBV_FEATURES.NAME at build time. The run command verifies and launches a CLI app.
 Information elimination is opt-in: --strip removes debugger statements,
@@ -62,6 +63,7 @@ async function main() {
       customer: { type: 'string' },
       edition: { type: 'string' },
       policy: { type: 'string' },
+      'outcomes-only': { type: 'boolean' },
       pin: { type: 'string' },
       features: { type: 'string' },
       'public-key': { type: 'string' },
@@ -139,10 +141,11 @@ async function main() {
       'customer',
       'edition',
       'policy',
+      'outcomes-only',
       'features',
       'exclude',
     ],
-    verify: ['public-key', 'customer', 'pin'],
+    verify: ['public-key', 'customer', 'pin', 'outcomes-only'],
     run: ['public-key', 'customer', 'pin'],
   }
   if (
@@ -212,6 +215,7 @@ async function main() {
       customer: values.customer,
       edition: values.edition,
       policy: values.policy,
+      outcomesOnly: values['outcomes-only'],
       features,
       exclude: values.exclude,
       strip: ['strip', 'drop-console', 'mangle-props', 'strip-legal'].some(
@@ -241,6 +245,7 @@ async function main() {
   } else {
     if (!values['public-key']) throw new Error('Supply a trusted --public-key')
     const meta = verify(file, fs.readFileSync(values['public-key']), {
+      outcomesOnly: values['outcomes-only'],
       customer: values.customer,
       pin: values.pin,
     })
@@ -249,7 +254,7 @@ async function main() {
         'Verified ' +
           (meta.customer || 'framework output') +
           ' (' +
-          meta.mode +
+          (meta.outcomesOnly ? 'outcomes only' : meta.mode) +
           ')',
       )
     if (meta.mode === 'tree' || meta.platform === 'browser')

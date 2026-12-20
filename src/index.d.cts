@@ -77,6 +77,8 @@ export interface BuildOptions extends OutputOptions {
   onAssessment?: (report: Assessment) => void | Promise<void>
   /** Trusted vendor-only JSON file. Executes declared modules at build time. */
   policy?: string
+  /** Emit portable lookups from the declared finite functions only. */
+  outcomesOnly?: boolean
   gate?: Gate
   /** Opt-in information elimination. `true` applies safe defaults. */
   strip?: boolean | StripOptions
@@ -98,6 +100,7 @@ export interface Manifest {
   mode: 'portable' | 'bytecode' | 'tree'
   files: Record<string, string>
   edition?: 'A' | 'B' | 'C' | 'D'
+  outcomesOnly?: true
   isolation?: {
     emittedStates?: number
     decisionSlots?: number
@@ -121,7 +124,7 @@ export function build(options: BuildOptions): Promise<Manifest>
 export function verify(
   dir: string,
   publicKey: Key,
-  expected?: { customer?: string; pin?: string },
+  expected?: { customer?: string; pin?: string; outcomesOnly?: true },
 ): Manifest
 export function keygen(dir: string): void
 export function seal(options: OutputOptions): Manifest

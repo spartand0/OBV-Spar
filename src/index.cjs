@@ -125,6 +125,21 @@ async function bundle(
       ))
   )
     throw Error('Expected unique public export names')
+  if (policy?.buildOutcomes) {
+    const generated = policy.buildOutcomes(absolute, define)
+    const transformed = await esbuild.transform(generated.code, {
+      format,
+      minify: true,
+      target: platform === 'node' ? 'node22' : 'es2022',
+      charset: 'utf8',
+      legalComments: 'none',
+      sourcemap: false,
+    })
+    if (transformed.warnings.length)
+      throw Error('Unexpected warning in generated lookup')
+    audit(transformed.code, format, policy)
+    return { code: transformed.code, checks: generated.checks }
+  }
   const input = expose
     ? {
         stdin: {
@@ -204,7 +219,8 @@ async function build({
   entry,
   out,
   privateKey,
-  mode = 'bytecode',
+  outcomesOnly = false,
+  mode = outcomesOnly ? 'portable' : 'bytecode',
   platform = 'node',
   format = platform === 'browser' ? 'esm' : 'cjs',
   keepNames = false,
@@ -218,6 +234,16 @@ async function build({
   onAssessment,
   policy: policyFile,
 }) {
+  if (typeof outcomesOnly !== 'boolean')
+    throw Error('outcomesOnly must be boolean')
+  if (outcomesOnly) {
+    if (!policyFile || mode !== 'portable')
+      throw Error('Outcomes only requires a policy and portable mode')
+    if (keepNames || strip || gate || !Array.isArray(exclude) || exclude.length)
+      throw Error(
+        'Outcomes only does not accept bundling options or benchmark metadata',
+      )
+  }
   if (!['bytecode', 'portable'].includes(mode))
     throw new Error('Mode must be bytecode or portable')
   if (typeof customer !== 'string' || !/^[a-zA-Z0-9._-]{1,80}$/.test(customer))
@@ -255,6 +281,7 @@ async function build({
     edition,
     customer,
     expose,
+    outcomesOnly,
   )
   expose = policy?.expose ?? expose
   if (policy?.capabilities) {
@@ -271,7 +298,7 @@ async function build({
   }
   if (policy?.disclosure && platform !== 'node')
     throw Error('Disclosure probes require Node')
-  const { code, legal } = await bundle(
+  const { code, legal, checks } = await bundle(
     entry,
     features,
     exclude,
@@ -341,6 +368,16 @@ async function build({
         main: filename,
       }) + '\n',
     )
+    if (outcomesOnly) {
+      const file = path.join(stage, filename)
+      // The staged file is generated from public scalars alone.
+      const api =
+        format === 'esm'
+          ? await import(require('node:url').pathToFileURL(file).href)
+          : require(file)
+      for (const replay of checks) replay(api)
+      if (format === 'cjs') delete require.cache[file]
+    }
     if (legal?.length) write('NOTICE.txt', legal)
     for (const file of fs.readdirSync(stage)) {
       const bytes = fs.readFileSync(path.join(stage, file))
@@ -386,6 +423,7 @@ async function build({
         elimination: elim.summary,
         edition,
         isolation: policy?.stats,
+        outcomesOnly: outcomesOnly || undefined,
       },
       privateKey,
     )
@@ -397,7 +435,7 @@ async function build({
       const pin = digest(fs.readFileSync(path.join(stage, 'manifest.json')))
       await onAssessment({
         edition,
-        workflow: edition === 'B' || edition === 'D',
+        workflow: !outcomesOnly && (edition === 'B' || edition === 'D'),
         exposed: expose?.slice(),
         modules: policy.assessments,
         disclosures,

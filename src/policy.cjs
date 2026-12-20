@@ -26,11 +26,12 @@ function inside(root, file) {
     !r || (!path.isAbsolute(r) && r !== '..' && !r.startsWith('..' + path.sep))
   )
 }
-function prepare(source, spec) {
+function prepare(source, spec, define) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'obv-vendor-'))
   try {
     const bundle = require('esbuild').buildSync({
       entryPoints: [source],
+      define,
       bundle: true,
       platform: 'node',
       format: 'cjs',
@@ -49,7 +50,8 @@ function prepare(source, spec) {
     fs.writeFileSync(path.join(dir, 'spec.json'), JSON.stringify(spec), {
       flag: 'wx',
     })
-    if (spec.edition) require('./editions.cjs').compileCore(dir)
+    if (spec.edition && !spec.outcomesOnly)
+      require('./editions.cjs').compileCore(dir)
     const child = spawnSync(
       process.execPath,
       [path.join(__dirname, 'materialize.cjs')],
@@ -72,6 +74,13 @@ function prepare(source, spec) {
     if (child.error) throw child.error
     if (child.status !== 0)
       throw Error('Private module rejected. ' + child.stderr.trim().slice(-250))
+    if (spec.outcomesOnly) {
+      const file = path.join(dir, 'outcomes.json')
+      const info = fs.lstatSync(file)
+      if (!info.isFile() || info.size > 10 * 1024 * 1024)
+        throw Error('Invalid outcomes file')
+      return JSON.parse(fs.readFileSync(file, 'utf8'))
+    }
     return {
       contents: fs.readFileSync(path.join(dir, 'public.mjs'), 'utf8'),
       stats: JSON.parse(fs.readFileSync(path.join(dir, 'stats.json'), 'utf8')),
@@ -80,7 +89,14 @@ function prepare(source, spec) {
     fs.rmSync(dir, { recursive: true, force: true })
   }
 }
-function createPolicy(filename, dest, edition, customer, expose) {
+function createPolicy(
+  filename,
+  dest,
+  edition,
+  customer,
+  expose,
+  outcomesOnly = false,
+) {
   if (filename === undefined) return
   if (typeof filename !== 'string' || !filename)
     throw Error('Expected a policy JSON file path')
@@ -147,7 +163,13 @@ function createPolicy(filename, dest, edition, customer, expose) {
     throw Error('Expected nonempty forbidden literals')
   const modules = new Map()
   for (const mod of array(plan.modules ?? [])) {
-    record(mod, ['file', 'functions', 'machines', 'projections'])
+    record(mod, [
+      'file',
+      'functions',
+      'machines',
+      'projections',
+      ...(outcomesOnly ? ['publicStrings'] : []),
+    ])
     if (mod.projections !== undefined) {
       if (edition !== 'A' && !combined)
         throw Error('Projections require A or D')
@@ -204,7 +226,7 @@ function createPolicy(filename, dest, edition, customer, expose) {
     .digest()
     .readUInt32LE(0)
   const assessments = []
-  if (edition === 'B' || edition === 'D') {
+  if (!outcomesOnly && (edition === 'B' || edition === 'D')) {
     if (!Array.isArray(expose) || !expose.length)
       throw Error('Workflow editions require explicit --expose names')
     for (const mod of modules.values()) {
@@ -232,6 +254,52 @@ function createPolicy(filename, dest, edition, customer, expose) {
       )
     )
       throw Error('Forbidden literal in release')
+  }
+  function buildOutcomes(entry, define) {
+    if (modules.size !== 1 || !modules.has(entry))
+      throw Error(
+        'Outcomes only requires the single declared private module as entry',
+      )
+    const mod = modules.get(entry)
+    if (
+      Object.keys(mod.machines || {}).length ||
+      !Object.keys(mod.functions || {}).length
+    )
+      throw Error('Outcomes only requires bounded functions')
+    const names = (expose ?? Object.keys(mod.functions)).slice().sort()
+    if (names.some((n) => !Object.hasOwn(mod.functions, n)))
+      throw Error('Unknown public function')
+    const functions = Object.fromEntries(
+      names.map((n) => [n, mod.functions[n]]),
+    )
+    const contract = {
+      functions,
+      edition,
+      seed,
+      publicStrings: mod.publicStrings,
+    }
+    const tables = prepare(
+      entry,
+      { ...contract, projections: mod.projections, outcomesOnly: true },
+      define,
+    )
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'obv-public-'))
+    try {
+      const core = require('./editions.cjs')
+      if (edition) core.compileCore(dir)
+      const result = require('./outcomes.cjs').emit(
+        contract,
+        tables,
+        (s, ops, counts) => core.compile(s, ops, counts, dir),
+      )
+      const { assessment, ...counts } = result.stats
+      if (assessment) assessments.push(assessment)
+      Object.assign(stats, counts, { modules: 1 })
+      scan(result.code)
+      return result
+    } finally {
+      fs.rmSync(dir, { force: true, recursive: true })
+    }
   }
   const plugin = {
     name: 'private-source-boundary',
@@ -282,6 +350,7 @@ function createPolicy(filename, dest, edition, customer, expose) {
   }
   return {
     plugin,
+    buildOutcomes: outcomesOnly ? buildOutcomes : undefined,
     stats,
     scan,
     checkGraph,

@@ -21,6 +21,9 @@ cli=./node_modules/.bin/obv-spar
 "$cli" build starter/index.ts --policy starter/policy.json --mode portable --key keys/signing.pem --out starter-client > starter.json
 "$cli" verify starter-client --public-key keys/verify.pem
 node -e 'require("node:assert/strict").deepEqual(require("./starter-client").quote(6),{cents:150})'
+"$cli" build starter/vendor/fees.ts --policy starter/policy.json --outcomes-only --key keys/signing.pem --out outcomes-client > outcomes.json
+"$cli" verify outcomes-client --outcomes-only --public-key keys/verify.pem
+node -e 'const assert=require("node:assert/strict"); assert.equal(require("./outcomes-client").fee(6),150); assert.equal(require("./outcomes-client/manifest.json").outcomesOnly,true)'
 test -f node_modules/obv-spar/ADDITIONAL-PERMISSION.md
 test -f node_modules/obv-spar/LICENSE
 "$cli" build "$root/examples/signal.ts" --out release --key keys/signing.pem --expose energy >/dev/null

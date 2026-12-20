@@ -6,6 +6,7 @@ import { inspect, linkModules } from './modules'
 import { parse } from 'acorn'
 import { simple } from 'acorn-walk'
 import { generate, axis, inputs } from '../../src/engine.cjs'
+import { observe, emit } from '../../src/outcomes.cjs'
 import { compile } from '../../src/layouts.cjs'
 import { analyze, validate } from '../../src/probes.cjs'
 import { machine } from '../../src/model.cjs'
@@ -277,19 +278,26 @@ async function build(config) {
   let linked
   if (kind === 'node' || link || host || commonjs) {
     assert(!config.files || config.files.length <= 100, 'Too many local files.')
-    const preview = kind !== 'node'
-    const target = preview ? 'cjs' : format
-    linked = await linkModules(config, define, preview || compact, target)
+    const localOnly = kind !== 'node'
+    const target = localOnly ? 'cjs' : format
+    linked = await linkModules(config, define, localOnly || compact, target)
     if (
-      !preview ||
+      !localOnly ||
       host ||
       linked.imports.length ||
       inspect(ast(linked.output)).host
     ) {
+      if (localOnly) {
+        // Keep ordinary linked code inside this worker. Do not offer an
+        // unprotected delivery as a fallback for a finite build.
+        return {
+          report: { blocked: true, dependencies: linked.imports },
+          dispose() {},
+        }
+      }
       checkProgram(linked.output, forbidden, true)
       const report = {
         node: true,
-        preview,
         delivered: linked.output,
         dependencies: linked.imports,
         modules: linked.modules,
@@ -387,9 +395,14 @@ async function build(config) {
       stats = {},
       checks = []
     if (!bundle) {
-      const data = generate(spec, left.api, (s, o, r) =>
-        compile(s, o, r, layouts),
-      )
+      const layout = (s, o, r) => compile(s, o, r, layouts)
+      let data
+      if (isMachine) data = generate(spec, left.api, layout)
+      else {
+        spec.publicStrings = config.publicStrings
+        const tables = observe(spec, left.api)
+        data = emit(spec, tables, layout)
+      }
       publicSource = data.code
       stats = data.stats
       checks = data.checks
@@ -437,6 +450,7 @@ async function build(config) {
     }
     const report = {
       name,
+      outcomesOnly: !bundle && !isMachine,
       stats,
       delivered,
       disclosure,

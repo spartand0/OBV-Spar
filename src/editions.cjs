@@ -36,16 +36,21 @@ function compileCore(dir) {
     )
   cachedCore = fs.readFileSync(binary)
 }
-function run(input, edition, seed) {
+function run(input, edition, seed, dir = process.cwd()) {
   const result = spawnSync(
-    path.resolve('obv-compiler'),
+    path.resolve(dir, 'obv-compiler'),
     [edition, String(seed)],
     { input, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, timeout: 60000 },
   )
   if (result.status !== 0) throw Error('Rust backend failed')
   return result.stdout
 }
-function compile(spec, operations, stats) {
-  return require('./layouts.cjs').compile(spec, operations, stats, run)
+function compile(spec, operations, stats, dir) {
+  return require('./layouts.cjs').compile(
+    spec,
+    operations,
+    stats,
+    (input, edition, seed) => run(input, edition, seed, dir),
+  )
 }
 module.exports = { compile, compileCore }

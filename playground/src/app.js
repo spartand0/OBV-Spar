@@ -181,6 +181,7 @@ $('modal').addEventListener('close', () => {
 function changed() {
   if (changing) return
   revision++
+  if ($('useNode')) renderTest()
   text('srcBytes', bytes(src.get()))
   if (src.get() !== sample.code && !challenge)
     text('presetLabel', 'Custom code')
@@ -261,6 +262,21 @@ function info() {
   )
   $('edition').disabled = bundle
   show('domainField', !bundle)
+  show('publicStringsField', !bundle && !machine)
+  $('sourceMark').replaceChildren()
+  $('sourceMark').innerHTML = icon(
+    bundle ? 'TriangleAlert' : machine ? 'Activity' : 'ShieldCheck',
+  )
+  $('sourceMark').append(
+    bundle ? 'Logic visible' : machine ? 'Event model' : 'Outcomes only',
+  )
+  $('sourceMark').title = bundle
+    ? 'Bundle mode keeps your implementation in the client.'
+    : machine
+      ? 'Reachable transitions and results are visible.'
+      : 'Only the public contract and verified results enter the emitter.'
+  $('sourceMark').classList.toggle('bad', bundle)
+  icons()
   $('name').disabled = val('kind') === 'node'
   if (!challenge)
     text(
@@ -313,7 +329,14 @@ function load(data) {
   put(src, sample.code)
   for (const k of ['name', 'edition', 'language', 'kind', 'format', 'customer'])
     $(k === 'language' ? 'lang' : k).value = sample[k]
-  for (const k of ['domain', 'features', 'forbidden', 'projection', 'cases'])
+  for (const k of [
+    'domain',
+    'features',
+    'forbidden',
+    'publicStrings',
+    'projection',
+    'cases',
+  ])
     $(k).value = sample[k] ? str(sample[k]) : ''
   $('compact').checked = sample.compact
   text('srcBytes', bytes(src.get()))
@@ -331,10 +354,18 @@ function config() {
   }
   for (const k of ['edition', 'name', 'kind', 'customer', 'format'])
     spec[k] = val(k)
-  for (const k of ['domain', 'features', 'forbidden', 'projection', 'cases']) {
+  for (const k of [
+    'domain',
+    'features',
+    'forbidden',
+    'publicStrings',
+    'projection',
+    'cases',
+  ]) {
     const empty = {
       features: {},
       forbidden: [],
+      publicStrings: [],
       domain: [],
       cases: null,
       projection: null,
@@ -408,34 +439,45 @@ async function run() {
   message('Preparing client output', 'Your source stays on this device.')
   try {
     const spec = config()
+    if (challenge && spec.kind !== 'function')
+      throw Error('The challenge requires Outcomes only functions.')
     await start()
     if (id !== runId) return
     const report = await request('build', spec)
-    if (challenge && report.node)
-      throw Error(
-        'Compare two self-contained finite rules in the challenge. For Node builds, switch to Playground.',
-      )
     if (id !== runId) return
-    const pkg = report.preview
-      ? {
-          filename: 'index.cjs',
-          files: { 'index.cjs': new TextEncoder().encode(report.delivered) },
-          manifest: JSON.stringify(
-            {
-              mode: 'unsigned Node preview',
-              external: report.dependencies,
-              modules: report.modules,
-            },
-            null,
-            2,
-          ),
-        }
-      : await sign(report, spec)
+    if (challenge && (report.node || report.blocked))
+      throw Error('Use two self-contained finite functions in the challenge.')
+    if (report.blocked) {
+      if (revision !== rev)
+        throw Error('Source changed. Compile again to use the latest version.')
+      status('No output', 'accent')
+      message(
+        'This module needs Node',
+        'No client files were generated. Isolate a bounded function to keep its implementation private.',
+      )
+      $('message').firstElementChild.replaceWith(document.createElement('i'))
+      $('message').firstElementChild.dataset.icon = 'ShieldCheck'
+      icons()
+      $('test').innerHTML =
+        '<div class="inline"><div><h3>Node dependencies detected</h3><p class="hint" id="deps"></p><p class="hint">A Node bundle includes your implementation. Only use it for code you can share.</p></div><button class="btn" id="useNode">Build visible Node bundle</button></div>'
+      text('deps', report.dependencies.join(', '))
+      click('useNode', () => {
+        $('kind').value = 'node'
+        $('format').value = 'cjs'
+        $('compact').checked = true
+        $('projection').value = ''
+        $('cases').value = ''
+        info()
+        run()
+      })
+      return
+    }
+    const pkg = await sign(report, spec)
     let alternate
     if (id !== runId) return
     if (challenge) {
       const second = await request('challenge', { ...spec, code: out.get() })
-      if (second.node)
+      if (second.node || second.blocked)
         throw Error('Source B uses Node APIs. Use two finite rules to compare.')
       alternate = await sign(second, spec)
     }
@@ -672,6 +714,7 @@ for (const id of [
   'cases',
   'features',
   'forbidden',
+  'publicStrings',
 ]) {
   $(id).oninput = () => {
     changed()
@@ -797,11 +840,9 @@ function checks() {
   if (report.node) {
     $('checks').innerHTML =
       '<div class="inline"><div><h3></h3><p class="hint">Node dependencies and runtime behavior must be tested on your host.</p></div><button class="btn" id="nodeHelp">Why Node?</button></div>'
-    $('checks').querySelector('h3').textContent = report.preview
-      ? 'Unsigned Node preview'
-      : pkg.pub
-        ? 'Signature verified · Node bundle'
-        : 'Unsigned Node bundle'
+    $('checks').querySelector('h3').textContent = pkg.pub
+      ? 'Signature verified · Node bundle'
+      : 'Unsigned Node bundle'
     click('nodeHelp', openSources)
     return
   }
@@ -901,6 +942,7 @@ const fields = [
   'projection',
   'features',
   'forbidden',
+  'publicStrings',
   'cases',
 ]
 function snapshot() {
@@ -974,14 +1016,6 @@ function route() {
 click('download', () => {
   if (!job) return toast('Compile the current source first.')
   const { pkg, alternate, spec } = job
-  if (job.report.preview) {
-    modal(
-      'Download Node preview',
-      '<p>This is minified CommonJS with external dependencies. The source logic is present and no finite policy has been applied. Use Node mode for a signed ZIP.</p><button class="btn primary" id="nodeFile">Download index.cjs</button>',
-    )
-    click('nodeFile', () => download(pkg.filename, pkg.files[pkg.filename]))
-    return
-  }
   const releases = challenge ? [pkg, alternate] : [pkg]
   modal(
     'Download client files',
@@ -1013,20 +1047,20 @@ click('guide', () =>
     `
 <p><b>1. Start with an example.</b> Choose Pricing tiers and move the input slider. Edit the rule, then compile again with Ctrl or ⌘ + Enter. Use the upload icon to choose a file or a group of sibling JS and TS modules. Select the entry file if prompted.</p>
 <p><b>Workspace controls.</b> Use the expand arrows for more editor space and press Escape to return. Toggle Minify to rebuild with compact output. Drag the spinning core, switch scenes or pause above the toolbar. The byte map shows the source entry next to its compiled module. In the challenge it compares the two client modules by offset.</p>
-<p><b>2. Define your contract.</b> In Policy, choose one exported synchronous function. Set an array of input domains, one per argument. For two inputs, try <code>[["local","express"],{"min":1,"max":20}]</code>. Each output must be a finite number, string, boolean or null. The 262,144-cell limit and time limits apply.</p>
+<p><b>2. Define your contract.</b> In Policy, choose one exported synchronous function. Set an array of input domains, one per argument. For two inputs, try <code>[["local","express"],{"min":1,"max":20}]</code>. Outcomes only accepts finite numbers, booleans, null and text explicitly listed in Public strings. Every published result can be copied. The 262,144-cell limit and time limits apply.</p>
 <p><b>3. Choose an edition.</b> Base uses direct lookups. The Rust editions support projections (A), customer builds and reduced states (B), labeled disclosure probes (C), or a combination (D). Try the sensor example for projections and disclosure. Flags such as <code>OBV_FEATURES.PREMIUM</code> come from Advanced policy.</p>
 <p><b>4. Check what ships.</b> Inspect the output and signed manifest. Use Checks to try a modified file, or Benchmark to measure calls in the sandbox. Download a portable module or a signed demo ZIP.</p>
 <p><b>Other inputs.</b> A state machine uses the built-in <code>machine(initial, step)</code> helper and an array of events. Bundle only keeps ordinary code and accepts JSON arguments. Verify bundled code yourself before running it elsewhere.</p>
-<p><b>Browser limits.</b> Use self-contained JS or TS and synthetic data. Code runs in QuickJS with a memory and time limit. The page does not upload or persist your source. Outputs are observable and can be cloned. Local imports resolve from the files you select. Node imports produce a build-only preview with external packages preserved. The sandbox does not provide the DOM, Node processes, asynchronous workflows or type checking. Use the CLI for multi-file builds, native Node bytecode, directory sealing and production keys.</p>
+<p><b>Browser limits.</b> Use self-contained JS or TS and synthetic data. Code runs in QuickJS with a memory and time limit. The page does not upload or persist your source. Outputs are observable and can be cloned. Local imports resolve from the files you select. Node imports stop a finite build. Choose a visible Node bundle explicitly to keep imported dependencies external. The sandbox does not provide the DOM, Node processes, asynchronous workflows or type checking. Use the CLI for multi-file builds, native Node bytecode, directory sealing and production keys.</p>
 <a target="_blank" rel="noopener" href="https://github.com/spartand0/OBV-Spar">Explore the compiler source ${icon('ArrowUpRight')}</a>`,
   ),
 )
 function nodePanel() {
   const { report: r } = job
   $('test').innerHTML = `<div class="stack">
- <div class="inline"><div><h3>${r.preview ? 'Node preview · build only' : 'Node bundle · build only'}</h3>
- <p class="hint">${r.preview ? 'This file needs Node. The preview contains compiled source logic. No finite policy or signature was applied.' : 'This bundle retains implementation code. Native APIs and processes run only on a Node host.'}</p></div>
- <div class="row"><button class="btn" id="saveNode">Download .${r.format === 'esm' ? 'mjs' : 'cjs'}</button>${r.preview ? '<button class="btn primary" id="useNode">Use Node mode</button>' : ''}</div></div>
+ <div class="inline"><div><h3>Node bundle · build only</h3>
+ <p class="hint">This bundle retains implementation code. Native APIs and processes run only on a Node host.</p></div>
+ <div class="row"><button class="btn" id="saveNode">Download .${r.format === 'esm' ? 'mjs' : 'cjs'}</button></div></div>
  <div class="hint">${r.modules} local module${r.modules === 1 ? '' : 's'} · External dependencies <code id="deps"></code></div>
  <div id="needs" class="hint"></div></div>`
   text('deps', r.dependencies.join(', ') || 'None detected')
@@ -1045,16 +1079,6 @@ function nodePanel() {
   click('saveNode', () =>
     download(job.pkg.filename, job.pkg.files[job.pkg.filename]),
   )
-  if (r.preview)
-    click('useNode', () => {
-      $('kind').value = 'node'
-      $('format').value = 'cjs'
-      $('compact').checked = true
-      $('projection').value = ''
-      $('cases').value = ''
-      info()
-      run()
-    })
 }
 function openSources() {
   if (!job?.report?.node) return

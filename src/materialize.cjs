@@ -8,6 +8,14 @@ const { generate, PolicyError } = require('./engine.cjs')
 async function main() {
   const spec = JSON.parse(fs.readFileSync('spec.json', 'utf8'))
   const api = require(path.resolve('vendor.cjs'))
+  if (spec.outcomesOnly) {
+    const tables = require('./outcomes.cjs').observe(spec, api)
+    fs.writeFileSync('outcomes.json', JSON.stringify(tables), {
+      flag: 'wx',
+      mode: 0o600,
+    })
+    return
+  }
   const { code, stats, checks } = generate(
     spec,
     api,

@@ -1,6 +1,6 @@
 {
   "name": "obv-spar",
-  "version": "0.8.0",
+  "version": "0.9.0-rc.1",
   "description": "Offline JavaScript and TypeScript compiler that keeps selected source code off client machines by replacing it with verified results. Includes signed builds and disclosure checks.",
   "license": "AGPL-3.0-only",
   "engines": {

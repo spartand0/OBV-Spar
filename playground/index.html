@@ -26,7 +26,7 @@
       <div class="wrap header">
         <a class="brand" href="#playground"
           ><img src="mark.svg" alt="" />Obv-Spar
-          <span class="version">v0.8.0</span></a
+          <span class="version">v0.9.0-rc.1</span></a
         >
         <nav aria-label="Main">
           <a href="#playground" id="navPlay" class="active"
@@ -204,7 +204,7 @@
               <div class="fields">
                 <label
                   >Operation<select id="kind">
-                    <option value="function">Finite function</option>
+                    <option value="function">Outcomes only · function</option>
                     <option value="machine">State machine</option>
                     <option value="bundle">Bundle only</option>
                     <option value="node">Node bundle · build only</option>
@@ -225,6 +225,19 @@
                     parameter.</small
                   ></label
                 >
+                <label id="publicStringsField" class="wide"
+                  >Public strings
+                  <textarea
+                    id="publicStrings"
+                    rows="1"
+                    placeholder='["allow", "review"]'
+                    spellcheck="false"
+                  ></textarea>
+                  <small
+                    >List every text result safe for the client. Numbers,
+                    booleans and null are allowed.</small
+                  >
+                </label>
                 <label
                   >Customer ID<input id="customer" spellcheck="false"
                 /></label>

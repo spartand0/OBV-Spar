@@ -143,8 +143,13 @@ try {
     'signature.bin',
   ])
     writeFileSync(join(client, n), files['client/' + n])
+  assert.equal(
+    JSON.parse(readFileSync(join(client, 'manifest.json'))).outcomesOnly,
+    true,
+  )
   compiler.verify(client, Buffer.from(files['verify.pem']), {
     customer: 'demo',
+    outcomesOnly: true,
   })
   assert.equal(
     (await import(pathToFileURL(join(client, 'index.mjs')).href)).fee(6),
@@ -202,10 +207,14 @@ try {
   await edit('src', nodeCode)
   await click('compile')
   await wait('test', 'node:child_process')
-  await wait('test', 'Node preview')
-  assert.match(await find('out').innerText(), /rustc/)
+  await wait('state', 'No output')
+  assert.equal(await find('out').isVisible(), false)
+  assert.equal(await find('download').isEnabled(), false)
+  assert.equal(await find('copy').isEnabled(), false)
+  await snap('blocked')
   await click('useNode')
   await wait('test', 'Node bundle')
+  assert.match(await find('out').innerText(), /rustc/)
   await find('file').setInputFiles([
     {
       name: 'index.ts',
@@ -224,7 +233,9 @@ try {
   await click('compile')
   await result()
   await wait('client', '24')
-  console.log('Passed Node preview and a multi-file TypeScript rule')
+  console.log(
+    'Blocked implicit source fallback and passed explicit Node mode and multi-file TypeScript',
+  )
   await click('pass')
   await wait('modalBody', '1–16')
   await click('close')
@@ -254,6 +265,12 @@ try {
     'src',
     'export const twice = () => typeof fetch + "/" + typeof document',
   )
+  await click('compile')
+  await wait('message', 'unapproved text')
+  assert.equal(await find('download').isEnabled(), false)
+  await click('policyTab')
+  await find('publicStrings').fill('["undefined/undefined"]')
+  await click('sourceTab')
   await click('compile')
   await result()
   await wait('client', 'undefined/undefined')
