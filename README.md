@@ -10,7 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/spartand0/OBV-Spar/releases/download/v0.8.0/quote-demo.zip"><b>Try the demo ↓</b></a> ·
+  <a href="https://spartand0.github.io/OBV-Spar/"><b>Open playground ↗</b></a> ·
+  <a href="https://spartand0.github.io/OBV-Spar/#challenge"><b>Source challenge</b></a> ·
   <a href="#quickstart">Quickstart</a> ·
   <a href="POLICY.md">Write a policy</a> ·
   <a href="docs/guide.md">Integration guide</a> ·
@@ -49,6 +50,12 @@ quote(6) → {"cents":150}
 [Inspect the experiment](src/start.cjs) · [Read the private function](examples/starter/vendor/fees.ts) · [See its policy](examples/starter/policy.json)
 
 ## Quickstart
+
+### Try it in your browser
+
+[Open the live playground](https://spartand0.github.io/OBV-Spar/) and move the pricing slider. Edit the formula or [compare two implementations](https://spartand0.github.io/OBV-Spar/#challenge). The browser runs the shared compiler via WebAssembly and checks the downloaded module in QuickJS. The app keeps pasted code on your device.
+
+You can also [build a Node module](https://spartand0.github.io/OBV-Spar/#node). Native dependencies run on the target host. Bundle mode keeps implementation logic visible. See the [playground guide](https://github.com/spartand0/OBV-Spar/tree/main/playground) for supported workflows.
 
 ### Run the client with no install
 

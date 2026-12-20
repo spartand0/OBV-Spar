@@ -1,8 +1,9 @@
 //! Offline finite-domain compiler. No user strings are interpolated into Rust.
 //! Read one line per operation: alphabet width (0 for functions), count, last numeric axis length (0 for categorical),
 //! output IDs, then destination state IDs if this is a transducer.
+use std::{collections::HashMap, fmt::Write as _};
+#[cfg(not(target_arch = "wasm32"))]
 use std::{
-    collections::HashMap,
     env,
     io::{self, BufRead},
 };
@@ -241,89 +242,141 @@ fn quotient(raw: &[u32], observed: &[u32], span: usize) -> (Vec<u32>, usize, usi
     let after = changes(&mapped);
     (mapped, image.len(), classes, before, after)
 }
+#[cfg(not(target_arch = "wasm32"))]
 fn main() {
     let edition = env::args().nth(1).unwrap();
     let seed = env::args().nth(2).unwrap().parse::<u32>().unwrap();
-    assert!(matches!(edition.as_str(), "A" | "B" | "C" | "D"));
     let mut budget = LIMIT;
+    let mut output = String::new();
     for (op, line) in io::stdin().lock().lines().enumerate() {
-        let line = line.unwrap();
-        let mut input = line
-            .split_whitespace()
-            .map(|s| s.parse::<u32>().expect("expected unsigned integer"))
-            .peekable();
-        let width = input.next().unwrap() as usize;
-        let n = input.next().unwrap() as usize;
-        let span = input.next().unwrap() as usize;
-        assert!(n > 0 && n <= budget && (span == 0 || n % span == 0));
-        budget -= n;
-        let vals: Vec<_> = input.by_ref().take(n).collect();
-        assert!(vals.len() == n && vals.iter().all(|&v| v < n as u32));
-        let (values, states) = if width == 0 && input.peek().is_some() {
-            assert!(matches!(edition.as_str(), "A" | "D"));
-            let raw: Vec<_> = input.by_ref().take(n).collect();
-            let (mapped, prior, visible, before, after) = quotient(&raw, &vals, span);
-            assert_eq!(mapped, vals);
-            println!(
-                r#"{{"reduction":{op},"originalClasses":{prior},"emittedClasses":{visible},"originalBoundaries":{before},"emittedBoundaries":{after}}}"#
-            );
-            (mapped, 0)
-        } else if width == 0 {
-            (vals, 0)
-        } else {
-            assert_eq!(span, 0);
-            let next: Vec<_> = input.by_ref().take(n).collect();
-            machine(width, &vals, &next, matches!(edition.as_str(), "B" | "D"))
-        };
-        assert!(input.next().is_none());
-        if span > 1 && edition == "C" {
-            let (offsets, ends, labels) = intervals(&values, span, seed);
-            let (other, alt, outputs) = intervals(&values, span, seed ^ 1);
-            assert_eq!(offsets, other);
-            assert_eq!(labels, outputs);
-            let witnesses = ends.iter().zip(alt.iter()).filter(|(a, b)| a != b).count();
-            println!(
-                r#"{{"kind":"intervals","offsets":{offsets:?},"ends":{ends:?},"labels":{labels:?},"witnesses":{witnesses}}}"#
-            );
-            continue;
-        }
-        if span > 1 && matches!(edition.as_str(), "A" | "D") {
-            let model = synthesize(&values, span, (edition == "D").then_some(seed));
-            if edition == "D" {
-                let alt = synthesize(&values, span, Some(seed ^ 1));
-                assert_eq!(
-                    model
-                        .cuts
-                        .iter()
-                        .zip(&alt.cuts)
-                        .filter(|(a, b)| a != b)
-                        .count(),
-                    model.changes
-                );
-            }
-            if model.cost() < values.len() {
-                let Tiles {
-                    shift,
-                    cuts,
-                    left,
-                    right,
-                    spill,
-                    changes,
-                } = model;
-                println!(
-                    r#"{{"kind":"tiles","shift":{shift},"cuts":{cuts:?},"left":{left:?},"right":{right:?},"spill":{spill:?},"witnesses":{changes}}}"#
-                );
-                continue;
-            }
-        }
-        let Table {
-            data,
-            blocks,
-            shift,
-        } = specialize(values, width == 0);
-        println!(
-            r#"{{"kind":"flat","states":{states},"shift":{shift},"blocks":{blocks:?},"data":{data:?}}}"#
+        compile_line(&line.unwrap(), &edition, seed, op, &mut budget, &mut output);
+    }
+    print!("{output}");
+}
+fn compile_line(
+    line: &str,
+    edition: &str,
+    seed: u32,
+    op: usize,
+    budget: &mut usize,
+    output: &mut String,
+) {
+    assert!(matches!(edition, "A" | "B" | "C" | "D"));
+    macro_rules! emit {
+        ($($arg:tt)*) => { writeln!(output, $($arg)*).unwrap() };
+    }
+    let mut input = line
+        .split_whitespace()
+        .map(|s| s.parse::<u32>().expect("expected unsigned integer"))
+        .peekable();
+    let width = input.next().unwrap() as usize;
+    let n = input.next().unwrap() as usize;
+    let span = input.next().unwrap() as usize;
+    assert!(n > 0 && n <= *budget && (span == 0 || n % span == 0));
+    *budget -= n;
+    let vals: Vec<_> = input.by_ref().take(n).collect();
+    assert!(vals.len() == n && vals.iter().all(|&v| v < n as u32));
+    let (values, states) = if width == 0 && input.peek().is_some() {
+        assert!(matches!(edition, "A" | "D"));
+        let raw: Vec<_> = input.by_ref().take(n).collect();
+        let (mapped, prior, visible, before, after) = quotient(&raw, &vals, span);
+        assert_eq!(mapped, vals);
+        emit!(
+            r#"{{"reduction":{op},"originalClasses":{prior},"emittedClasses":{visible},"originalBoundaries":{before},"emittedBoundaries":{after}}}"#
         );
+        (mapped, 0)
+    } else if width == 0 {
+        (vals, 0)
+    } else {
+        assert_eq!(span, 0);
+        let next: Vec<_> = input.by_ref().take(n).collect();
+        machine(width, &vals, &next, matches!(edition, "B" | "D"))
+    };
+    assert!(input.next().is_none());
+    if span > 1 && edition == "C" {
+        let (offsets, ends, labels) = intervals(&values, span, seed);
+        let (other, alt, outputs) = intervals(&values, span, seed ^ 1);
+        assert_eq!(offsets, other);
+        assert_eq!(labels, outputs);
+        let witnesses = ends.iter().zip(alt.iter()).filter(|(a, b)| a != b).count();
+        emit!(
+            r#"{{"kind":"intervals","offsets":{offsets:?},"ends":{ends:?},"labels":{labels:?},"witnesses":{witnesses}}}"#
+        );
+        return;
+    }
+    if span > 1 && matches!(edition, "A" | "D") {
+        let model = synthesize(&values, span, (edition == "D").then_some(seed));
+        if edition == "D" {
+            let alt = synthesize(&values, span, Some(seed ^ 1));
+            assert_eq!(
+                model
+                    .cuts
+                    .iter()
+                    .zip(&alt.cuts)
+                    .filter(|(a, b)| a != b)
+                    .count(),
+                model.changes
+            );
+        }
+        if model.cost() < values.len() {
+            let Tiles {
+                shift,
+                cuts,
+                left,
+                right,
+                spill,
+                changes,
+            } = model;
+            emit!(
+                r#"{{"kind":"tiles","shift":{shift},"cuts":{cuts:?},"left":{left:?},"right":{right:?},"spill":{spill:?},"witnesses":{changes}}}"#
+            );
+            return;
+        }
+    }
+    let Table {
+        data,
+        blocks,
+        shift,
+    } = specialize(values, width == 0);
+    emit!(
+        r#"{{"kind":"flat","states":{states},"shift":{shift},"blocks":{blocks:?},"data":{data:?}}}"#
+    );
+}
+
+// A fresh WASM instance owns both buffers for one browser compilation.
+// Only the numeric IDs used by the native CLI protocol cross this boundary.
+#[cfg(target_arch = "wasm32")]
+mod web {
+    use std::cell::RefCell;
+    thread_local! {
+        static INPUT: RefCell<Vec<u8>> = const {RefCell::new(Vec::new())};
+        static OUTPUT: RefCell<String> = const {RefCell::new(String::new())};
+    }
+    #[no_mangle]
+    pub extern "C" fn reserve(len: usize) -> *mut u8 {
+        assert!(len <= 8 * 1024 * 1024);
+        INPUT.with_borrow_mut(|v| {
+            v.resize(len, 0);
+            v.as_mut_ptr()
+        })
+    }
+    #[no_mangle]
+    pub extern "C" fn compile(edition: usize, seed: u32) -> *const u8 {
+        let id = ["A", "B", "C", "D"][edition];
+        INPUT.with_borrow(|input| {
+            OUTPUT.with_borrow_mut(|out| {
+                let mut budget = super::LIMIT;
+                out.clear();
+                for (op, line) in std::str::from_utf8(input).unwrap().lines().enumerate() {
+                    super::compile_line(line, id, seed, op, &mut budget, out);
+                }
+                out.as_ptr()
+            })
+        })
+    }
+    #[no_mangle]
+    pub extern "C" fn size() -> usize {
+        OUTPUT.with_borrow(|v| v.len())
     }
 }
 #[cfg(test)]

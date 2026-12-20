@@ -3,7 +3,7 @@
 // substitute for an explicit inventory and a review of application outputs.
 function scan(data, policy) {
   policy?.scan(data)
-  const text = Buffer.isBuffer(data) ? data.toString('utf8') : data
+  const text = typeof data === 'string' ? data : data.toString('utf8')
   if (/-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----/.test(text))
     throw Error('Private key material in release')
   if (/[#@]\s*sourceMappingURL\s*=/.test(text))

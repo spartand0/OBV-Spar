@@ -1,0 +1,281 @@
+import { chromium } from 'playwright'
+import { createServer } from 'node:http'
+import {
+  readFileSync,
+  writeFileSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { extname, join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import assert from 'node:assert/strict'
+import { unzipSync } from 'fflate'
+import compiler from '../../src/index.cjs'
+const scratch = mkdtempSync(join(tmpdir(), 'obv-pages-'))
+const server = createServer((req, res) => {
+  const file =
+    new URL(req.url, 'http://example.org').pathname.replace(
+      /^\/OBV-Spar\//,
+      '',
+    ) || 'index.html'
+  if (!/^[\w.-]+$/.test(file) || file.startsWith('.')) {
+    res.writeHead(404)
+    res.end()
+    return
+  }
+  try {
+    const types = {
+      '.js': 'text/javascript',
+      '.css': 'text/css',
+      '.html': 'text/html',
+      '.wasm': 'application/wasm',
+      '.svg': 'image/svg+xml',
+      '.woff2': 'font/woff2',
+    }
+    res.setHeader('Content-Type', types[extname(file)] || 'text/plain')
+    res.end(readFileSync('dist/' + file))
+  } catch {
+    res.writeHead(404)
+    res.end()
+  }
+})
+await new Promise((r) => server.listen(0, '127.0.0.1', r))
+const dest =
+  process.env.PLAY_URL ||
+  'http://127.0.0.1:' + server.address().port + '/OBV-Spar/?offline'
+const browser = await chromium.launch({ channel: 'chrome', headless: true })
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+const logs = []
+page.on('pageerror', (e) => logs.push(e.message))
+page.on('console', (m) => {
+  if (m.type() === 'error') logs.push(m.text().slice(0, 240))
+})
+const find = (s) => page.locator('#' + s)
+const click = (s) => find(s).click()
+const result = async () => {
+  await page.waitForFunction(
+    () =>
+      ['Compiled', 'Compared', 'Build failed'].includes(
+        document.getElementById('state').textContent,
+      ),
+    null,
+    { timeout: 45000 },
+  )
+  assert.notEqual(
+    await find('state').innerText(),
+    'Build failed',
+    await find('message').textContent(),
+  )
+}
+const wait = async (id, s) =>
+  find(id)
+    .getByText(s, { exact: false })
+    .first()
+    .waitFor({ state: 'visible', timeout: 10000 })
+const snap = async (name) => {
+  if (process.env.SNAP)
+    await page.screenshot({
+      path: '../.scratch/' + name + '.png',
+      fullPage: true,
+    })
+}
+page.setDefaultTimeout(8000)
+const edit = async (id, code) => {
+  const loc = find(id).locator('.cm-content')
+  await loc.fill(code)
+}
+try {
+  await page.goto(dest)
+  await result()
+  await wait('client', '150')
+  await page.evaluate(() => document.fonts.ready)
+  await snap('desktop')
+  await find('test').locator('input[type=number]').fill('12')
+  await wait('client', '200')
+  await click('benchTab')
+  await click('measure')
+  await wait('chart', 'calls per batch')
+  await click('checkTab')
+  await click('tamper')
+  await wait('verdict', 'Modified copy rejected')
+  await click('download')
+  const saved = page.waitForEvent('download')
+  await click('zip0')
+  const files = unzipSync(readFileSync(await (await saved).path()))
+  const client = join(scratch, 'client')
+  mkdirSync(client)
+  for (const n of [
+    'index.mjs',
+    'package.json',
+    'manifest.json',
+    'signature.bin',
+  ])
+    writeFileSync(join(client, n), files['client/' + n])
+  compiler.verify(client, Buffer.from(files['verify.pem']), {
+    customer: 'demo',
+  })
+  assert.equal(
+    (await import(pathToFileURL(join(client, 'index.mjs')).href)).fee(6),
+    150,
+  )
+  await click('close')
+  console.log('Verified a browser-signed ZIP with the Node compiler')
+  await click('navChallenge')
+  await wait('challenge', 'Identical client files')
+  await snap('challenge')
+  await edit('out', 'export function fee(units: number) { return 50 }')
+  await click('compile')
+  await wait('challenge', 'deliveries differ')
+  await click('navPlay')
+  await wait('client', '150')
+  for (const [i, value] of [
+    '150',
+    '1275',
+    'watch',
+    '64',
+    'enter',
+    '34',
+  ].entries()) {
+    if (i) await find('example').selectOption('' + i)
+    await result()
+    await wait('client', value)
+    await wait('match', 'Match')
+  }
+  console.log(
+    'Passed six runnable examples and both outcomes of the source challenge',
+  )
+  await find('example').selectOption('6')
+  await wait('test', 'node:child_process')
+  await snap('node')
+  assert.match(await find('out').innerText(), /spawnSync/)
+  await find('example').selectOption('1')
+  await result()
+  const nodeCode = process.env.PASTED
+    ? readFileSync(process.env.PASTED, 'utf8')
+    : `'use strict'
+ const { spawnSync } = require('node:child_process')
+ const path = require('node:path')
+ module.exports = { compileCore(dir) { return spawnSync('rustc', [path.join(dir,'main.rs')]) } }`
+  await edit('src', nodeCode)
+  await click('compile')
+  await wait('test', 'node:child_process')
+  await wait('test', 'Node preview')
+  assert.match(await find('out').innerText(), /rustc/)
+  await click('useNode')
+  await wait('test', 'Node bundle')
+  await find('file').setInputFiles([
+    {
+      name: 'index.ts',
+      mimeType: 'text/plain',
+      buffer: Buffer.from(
+        'import {scale} from "./helper"; export function fee(n:number){return scale(n)}',
+      ),
+    },
+    {
+      name: 'helper.ts',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('export const scale = (n:number) => n*4'),
+    },
+  ])
+  await click('chooseFile')
+  await click('compile')
+  await result()
+  await wait('client', '24')
+  console.log('Passed Node preview and a multi-file TypeScript rule')
+  await click('pass')
+  await wait('modalBody', '1–16')
+  await click('close')
+  await find('example').selectOption('0')
+  await result()
+  for (const edition of ['Base', 'A', 'B', 'C', 'D']) {
+    await find('edition').selectOption(edition)
+    await click('compile')
+    await result()
+    await wait('client', '150')
+  }
+  await click('policyTab')
+  await find('format').selectOption('cjs')
+  await find('compact').check()
+  await find('domain').fill('[{"min":0,"max":7}]')
+  await click('compile')
+  await result()
+  await wait('pass', '8 / 8')
+  await click('manifestTab')
+  assert.match(await find('out').innerText(), /cjs/)
+  await click('sourceTab')
+  await edit('src', 'export const twice = (val: number) => val * 2')
+  await click('compile')
+  await result()
+  await wait('client', '12')
+  await edit(
+    'src',
+    'export const twice = () => typeof fetch + "/" + typeof document',
+  )
+  await click('compile')
+  await result()
+  await wait('client', 'undefined/undefined')
+  await edit('src', 'export const twice = (n: number) => [n]')
+  await click('compile')
+  await wait('message', 'scalar')
+  await edit('src', 'export function twice(n: number) {return n + }')
+  await click('compile')
+  await wait('message', 'Line')
+  await click('reset')
+  await result()
+  await wait('client', '150')
+  console.log(
+    'Passed editions, new source, policy, encapsulation and error recovery',
+  )
+  for (const w of [1280, 926, 768, 390, 360]) {
+    await page.setViewportSize({ width: w, height: w < 700 ? 840 : 870 })
+    await page.evaluate(
+      () =>
+        new Promise((r) =>
+          requestAnimationFrame(() => requestAnimationFrame(r)),
+        ),
+    )
+    await snap('size' + w)
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+      'Overflow at ' + w,
+    )
+  }
+  await click('theme')
+  await snap('light')
+  await click('guide')
+  await wait('modalTitle', 'Playground guide')
+  await click('close')
+  await page.waitForFunction(
+    () =>
+      document.querySelector('#local').textContent.includes('Ready offline'),
+    null,
+    { timeout: 45000 },
+  )
+  await page.context().setOffline(true)
+  await page.reload()
+  await result()
+  await wait('client', '150')
+  await find('example').selectOption('1')
+  await result()
+  await wait('client', '1275')
+  assert.deepEqual(logs, [])
+  console.log(
+    'Passed five viewport widths, theme toggle, guide and offline reload',
+  )
+} catch (e) {
+  console.log(
+    logs,
+    await find('state').textContent(),
+    (await page.locator('body').innerText()).slice(-700),
+  )
+  await snap('error')
+  throw e
+} finally {
+  await browser.close()
+  server.close()
+  rmSync(scratch, { force: true, recursive: true })
+}
