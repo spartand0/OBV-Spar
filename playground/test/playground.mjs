@@ -301,20 +301,24 @@ try {
   )
   for (const w of [1280, 926, 768, 640, 390, 360, 320]) {
     await page.setViewportSize({ width: w, height: w < 700 ? 840 : 870 })
-    await page.evaluate(
-      () =>
-        new Promise((r) =>
-          requestAnimationFrame(() => requestAnimationFrame(r)),
-        ),
-    )
-    assert(
-      await find('scene').evaluate((c) => {
-        const ctx = c.getContext('2d')
+    // Editing can scroll the hero off-screen, where it intentionally stops.
+    // Wait for the first painted frame at the new viewport's actual size.
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.waitForFunction(
+      () => {
+        const c = document.getElementById('scene')
+        const ratio = Math.min(devicePixelRatio || 1, 2)
         return (
-          ctx.getImageData(c.width * 0.6, c.height * 0.49, 1, 1).data[3] > 0
+          c.width &&
+          c.height &&
+          c.width === Math.floor(c.clientWidth * ratio) &&
+          c.height === Math.floor(c.clientHeight * ratio) &&
+          c.getContext('2d').getImageData(c.width * 0.6, c.height * 0.49, 1, 1)
+            .data[3] > 0
         )
-      }),
-      'Missing graphic at ' + w,
+      },
+      null,
+      { timeout: 5000 },
     )
     await snap('size' + w)
     assert(
