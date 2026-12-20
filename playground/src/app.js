@@ -1,6 +1,8 @@
+import { byteMap, signal } from './bytes'
 import { illuminate } from './scene'
 import {
   createIcons,
+  Orbit,
   Pause,
   Maximize2,
   Minimize2,
@@ -51,6 +53,7 @@ const icons = () =>
   createIcons({
     nameAttr: 'data-icon',
     icons: {
+      Orbit,
       Pause,
       Maximize2,
       Minimize2,
@@ -141,6 +144,40 @@ function put(ed, s, readonly = false) {
   ed.set(s, readonly)
   changing = false
 }
+function mapFiles() {
+  const { pkg, alternate, spec } = job
+  const module = (p, title) => ({
+    name: p.filename,
+    bytes: p.files[p.filename],
+    title,
+  })
+  return alternate
+    ? [module(pkg, 'Client A'), module(alternate, 'Client B')]
+    : [
+        {
+          name: $('filename').textContent,
+          bytes: new TextEncoder().encode(spec.code),
+          title: 'Source entry',
+        },
+        module(pkg, 'Client output'),
+      ]
+}
+function signals() {
+  $('byteMap').disabled = !job
+  const [a, b] = job ? mapFiles() : []
+  signal($('sourceSignal'), a?.bytes)
+  signal($('clientSignal'), b?.bytes)
+}
+for (const id of ['byteMap', 'sourceSignal', 'clientSignal'])
+  click(id, () => {
+    if (!job) return
+    modal('Byte map', '')
+    byteMap($('modalBody'), ...mapFiles(), challenge)
+  })
+$('modal').addEventListener('close', () => {
+  if (!$('modal').open && $('modalBody').querySelector('.maps'))
+    $('modalBody').replaceChildren()
+})
 function changed() {
   if (changing) return
   revision++
@@ -153,6 +190,7 @@ function changed() {
     $('download').disabled = true
     $('copy').disabled = !challenge
     job = null
+    signals()
     status('Edited · recompile', 'accent')
     text('pass', '')
     renderTest()
@@ -359,6 +397,7 @@ async function run() {
   $('download').disabled = true
   running(true)
   job = null
+  signals()
   probeId++
   text('time', '')
   text('outBytes', '')
@@ -406,6 +445,7 @@ async function run() {
         'Source changed during compilation. Compile again to use the latest version.',
       )
     job = { report, pkg, spec, alternate }
+    signals()
     document.querySelector('.bench-frame').classList.remove('built')
     requestAnimationFrame(() =>
       requestAnimationFrame(() =>
@@ -647,7 +687,15 @@ function animationLabel(paused) {
   icons()
 }
 animationLabel(scene.paused)
-show('animate', !$('scene').hidden)
+show('visuals', !$('scene').hidden)
+for (const name of ['orbit', 'plates'])
+  click(name, () => {
+    const orbit = name === 'orbit'
+    scene.setOrbit(orbit)
+    $('scene').title = orbit ? 'Drag to spin' : 'Click to pulse'
+    active('orbit', orbit)
+    active('plates', !orbit)
+  })
 $('scene').addEventListener('motionchange', () => animationLabel(scene.paused))
 click('animate', () => animationLabel(scene.toggle()))
 click('focusMode', () => {
@@ -964,7 +1012,7 @@ click('guide', () =>
     'Playground guide',
     `
 <p><b>1. Start with an example.</b> Choose Pricing tiers and move the input slider. Edit the rule, then compile again with Ctrl or ⌘ + Enter. Use the upload icon to choose a file or a group of sibling JS and TS modules. Select the entry file if prompted.</p>
-<p><b>Workspace controls.</b> Use the expand arrows for more editor space and press Escape to return. Toggle Minify to rebuild with compact output. Pause the animation with the button above the toolbar.</p>
+<p><b>Workspace controls.</b> Use the expand arrows for more editor space and press Escape to return. Toggle Minify to rebuild with compact output. Drag the spinning core, switch scenes or pause above the toolbar. The byte map shows the source entry next to its compiled module. In the challenge it compares the two client modules by offset.</p>
 <p><b>2. Define your contract.</b> In Policy, choose one exported synchronous function. Set an array of input domains, one per argument. For two inputs, try <code>[["local","express"],{"min":1,"max":20}]</code>. Each output must be a finite number, string, boolean or null. The 262,144-cell limit and time limits apply.</p>
 <p><b>3. Choose an edition.</b> Base uses direct lookups. The Rust editions support projections (A), customer builds and reduced states (B), labeled disclosure probes (C), or a combination (D). Try the sensor example for projections and disclosure. Flags such as <code>OBV_FEATURES.PREMIUM</code> come from Advanced policy.</p>
 <p><b>4. Check what ships.</b> Inspect the output and signed manifest. Use Checks to try a modified file, or Benchmark to measure calls in the sandbox. Download a portable module or a signed demo ZIP.</p>

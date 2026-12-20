@@ -1,3 +1,4 @@
+import { makeOrbit } from './orbit'
 // Project the three glass plates onto an isometric plane. The artwork, light
 // trails and particles are drawn locally with no remote assets or textures.
 const tau = Math.PI * 2
@@ -207,8 +208,15 @@ export function illuminate(canvas) {
       },
     }
   }
-  const rand = randomSequence(),
-    plates = [0, 1, 2].map(plate)
+  const rand = randomSequence()
+  let plates,
+    orbit = makeOrbit(halo, rand),
+    spinning = true,
+    drag = null,
+    spin = 0,
+    velocity = 0,
+    pitch = -0.28,
+    travel = 0
   const motes = Array.from({ length: 580 }, () => ({
     x: rand(),
     y: rand(),
@@ -248,14 +256,23 @@ export function illuminate(canvas) {
       schedule()
       return
     }
-    if (!paused) at += Math.min(now - previous, 55) * 0.001
+    if (!paused) {
+      const dt = Math.max(0, Math.min(now - previous, 55)) * 0.001
+      at += dt
+      if (!drag) {
+        spin += velocity * dt
+        velocity *= Math.exp(-dt * 3.6)
+      }
+    }
     previous = now
     x += (dx - x) * 0.085
     y += (dy - y) * 0.085
     const light = document.documentElement.classList.contains('light')
     const cx = w * (w < 590 ? 0.6 : 0.606),
       cy = h * 0.49
-    const scale = Math.min(h / 278, w / 615, 1.32)
+    const scale = spinning
+      ? Math.min(h / 256, w / 563, 1.46)
+      : Math.min(h / 278, w / 615, 1.32)
     const elapsed = at - flare,
       burst = elapsed < 1.4 ? Math.sin((elapsed * Math.PI) / 1.4) ** 2 : 0
     const lift = paused ? 0 : Math.sin(at * 1.48) * 4
@@ -380,35 +397,39 @@ export function illuminate(canvas) {
     ctx.translate(x * 0.52, origin)
     ctx.rotate(0.016 * Math.sin(at * 0.76) + x * 0.0012)
     ctx.scale(1, 1 + y * 0.004)
-    for (let i = 0; i < 3; i++) {
-      const row = (1 - i) * (25 + Math.sin(at * 1.48 + 0.5) * 1.5 + burst * 10)
-      ctx.globalCompositeOperation = 'source-over'
-      ctx.globalAlpha = 1
-      ctx.drawImage(plates[i], -173, row - 97.6, 346, 209)
-      ctx.globalCompositeOperation = light ? 'source-over' : 'lighter'
-      ctx.globalAlpha = 0.8
-      const ray = (at * 0.48 + i / 3) % 1
-      const leftX = ray < 0.5 ? ray * 2 : 2 - 2 * ray
-      const u = leftX * 137
-      for (const side of [-1, 1]) {
-        halo(
-          ctx,
-          u * side,
-          row + 80 - u * 0.5,
-          18,
-          9,
-          side < 0 ? '#ba57ff' : '#1ce5ff',
-        )
-        halo(
-          ctx,
-          137 * side,
-          row + 10,
-          33,
-          17,
-          side < 0 ? '#7d33ff' : '#0ab5cc',
-        )
+    if (spinning)
+      orbit(ctx, at, spin + x * 0.022, pitch + y * 0.018, burst, light)
+    else
+      for (let i = 0; i < 3; i++) {
+        const row =
+          (1 - i) * (25 + Math.sin(at * 1.48 + 0.5) * 1.5 + burst * 10)
+        ctx.globalCompositeOperation = 'source-over'
+        ctx.globalAlpha = 1
+        ctx.drawImage(plates[i], -173, row - 97.6, 346, 209)
+        ctx.globalCompositeOperation = light ? 'source-over' : 'lighter'
+        ctx.globalAlpha = 0.8
+        const ray = (at * 0.48 + i / 3) % 1
+        const leftX = ray < 0.5 ? ray * 2 : 2 - 2 * ray
+        const u = leftX * 137
+        for (const side of [-1, 1]) {
+          halo(
+            ctx,
+            u * side,
+            row + 80 - u * 0.5,
+            18,
+            9,
+            side < 0 ? '#ba57ff' : '#1ce5ff',
+          )
+          halo(
+            ctx,
+            137 * side,
+            row + 10,
+            33,
+            17,
+            side < 0 ? '#7d33ff' : '#0ab5cc',
+          )
+        }
       }
-    }
     if (burst) {
       ctx.globalAlpha = burst * 0.95
       halo(ctx, 0, -20, 166, 89, '#a48cff')
@@ -445,7 +466,37 @@ export function illuminate(canvas) {
     active = entries[0].isIntersecting
     schedule()
   }).observe(canvas)
+  canvas.onpointerdown = (e) => {
+    if (!spinning || !e.isPrimary || e.button !== 0) return
+    canvas.setPointerCapture(e.pointerId)
+    velocity = 0
+    travel = 0
+    drag = e
+  }
+  canvas.onlostpointercapture = () => {
+    drag = null
+  }
   canvas.onpointermove = (e) => {
+    if (drag && e.pointerId === drag.pointerId) {
+      const delta = e.clientX - drag.clientX
+      const theta = (delta * 4) / Math.max(160, h)
+      spin += theta
+      velocity = Math.max(
+        -12,
+        Math.min(
+          12,
+          (theta * 1000) / Math.max(8, e.timeStamp - drag.timeStamp),
+        ),
+      )
+      pitch = Math.max(
+        -1.2,
+        Math.min(1.2, pitch - (e.clientY - drag.clientY) * 0.012),
+      )
+      travel += Math.abs(delta) + Math.abs(e.clientY - drag.clientY)
+      drag = e
+      schedule()
+      return
+    }
     const rect = canvas.getBoundingClientRect()
     dx = ((e.clientX - rect.left) / w - 0.6) * 43
     dy = ((e.clientY - rect.top) / h - 0.5) * 32
@@ -454,7 +505,9 @@ export function illuminate(canvas) {
     dx = 0
     dy = 0
   }
-  canvas.onclick = pulse
+  canvas.onclick = () => {
+    if (!spinning || travel < 4) pulse()
+  }
   document.addEventListener('visibilitychange', schedule)
   motion.onchange = () => {
     paused = motion.matches
@@ -464,6 +517,12 @@ export function illuminate(canvas) {
   resize()
   return {
     pulse,
+    setOrbit(on) {
+      spinning = on
+      if (!on) plates ??= [0, 1, 2].map(plate)
+      canvas.classList.toggle('stack', !on)
+      schedule()
+    },
     redraw: schedule,
     toggle() {
       paused = !paused

@@ -36,7 +36,7 @@ fs.copyFileSync(
   'node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2',
   out + 'serif.woff2',
 )
-const css = ['style.css', 'studio.css']
+const css = ['style.css', 'studio.css', 'bytes.css']
   .map((f) => fs.readFileSync(f, 'utf8'))
   .join('\n')
 fs.writeFileSync(

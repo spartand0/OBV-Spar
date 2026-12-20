@@ -929,3 +929,65 @@ input[type='range']::-webkit-slider-thumb {
     transition: none !important;
   }
 }
+#scene:not(.stack) {
+  cursor: grab;
+  touch-action: pan-y;
+}
+#scene:not(.stack):active {
+  cursor: grabbing;
+}
+#visuals {
+  position: absolute;
+  right: 0;
+  bottom: 7%;
+  background: color-mix(in srgb, var(--panel) 69%, transparent);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+}
+#visuals button {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  position: static;
+  color: var(--dim);
+  border: 0;
+  background: transparent;
+}
+#visuals button svg {
+  width: 15px;
+}
+#visuals button:hover {
+  color: var(--ink);
+}
+#visuals [aria-pressed='true'] {
+  color: var(--mint);
+  background: color-mix(in srgb, var(--mint) 10%, var(--panel));
+}
+@media (max-width: 730px) {
+  #visuals {
+    bottom: 3%;
+    padding: 2px;
+  }
+  #visuals button {
+    height: 24px;
+    width: 24px;
+  }
+  #visuals button svg {
+    width: 13px;
+  }
+}
+@media (max-width: 500px) {
+  #visuals {
+    bottom: 1%;
+    right: 0;
+  }
+  #scene {
+    top: 0%;
+    height: 86%;
+  }
+}

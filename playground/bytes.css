@@ -1,0 +1,405 @@
+/* The inline waveforms open the full byte inspector. */
+#byteMap {
+  padding: 0 12px;
+  height: 30px;
+  font-size: 12px;
+  font-weight: 530;
+  color: var(--ink);
+  border-left: 1px solid var(--line);
+  margin-left: 3px;
+  gap: 10px;
+}
+#byteMap:hover {
+  color: var(--mint);
+}
+.pixelMark {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pixelMark:before {
+  content: '';
+  width: 4px;
+  height: 4px;
+  border-radius: 1px;
+  background: #a788ff;
+  box-shadow:
+    -6px 0 #9571ff,
+    6px 0 #87ddf4,
+    -6px -6px #7554dc,
+    0 -6px #a9a0ee,
+    6px -6px #76f4fd,
+    -6px 6px #b793ee,
+    0 6px #70dace,
+    6px 6px var(--mint);
+  transition: transform 0.4s;
+}
+#byteMap:hover .pixelMark:before {
+  transform: rotate(90deg);
+}
+.status .signal {
+  height: 100%;
+  min-width: 0;
+  max-width: 140px;
+  flex: 1;
+  gap: 1px;
+  opacity: 0.76;
+  margin-left: auto;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 22%,
+    #000 86%,
+    transparent
+  );
+}
+.status .signal:not([hidden]) + span {
+  margin-left: 0;
+}
+.signal span {
+  min-width: 1px;
+  flex: 1;
+  border-radius: 2px;
+  background: var(--accent);
+  transition: transform 0.2s;
+}
+#clientSignal span {
+  background: var(--mint);
+}
+.signal:hover {
+  opacity: 1;
+}
+.signal:hover span {
+  transform: scaleY(1.4);
+}
+#modal:has(.maps) {
+  width: min(1110px, 96vw);
+  border-radius: 21px;
+  border-color: #9080da5e;
+  background:
+    radial-gradient(ellipse at 0 0, #9f77ee10, transparent 65%), var(--panel);
+}
+#modal:has(.maps) .bar {
+  padding: 0 26px;
+  height: 64px;
+  background: transparent;
+}
+#modal:has(.maps) h2 {
+  font-size: 23px;
+  letter-spacing: -0.65px;
+}
+#modalBody:has(.maps) {
+  padding: 20px 26px 22px;
+}
+.byteIntro,
+.byteLegend,
+.byteLegend span,
+.fileHeader,
+.readout,
+.byteNav,
+.bytesContext {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.byteIntro,
+.fileHeader,
+.readout,
+.byteNav {
+  justify-content: space-between;
+}
+.byteIntro,
+.mapHelp,
+.byteLegend {
+  font: 12px/1.5 Inter;
+  color: var(--dim);
+}
+.byteIntro p {
+  color: var(--ink);
+  font-size: 14px;
+}
+.byteLegend {
+  gap: 17px;
+}
+.byteLegend span {
+  gap: 6px;
+}
+.byteLegend span:before {
+  content: '';
+  background: var(--hue);
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+}
+.maps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.maps section {
+  min-width: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  background: linear-gradient(145deg, #988aff0f, transparent), var(--bg);
+  border-radius: 15px;
+}
+.maps section:last-child {
+  background: linear-gradient(145deg, #33f6ba0f, transparent), var(--bg);
+}
+.fileHeader small {
+  display: block;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font: 10px var(--mono);
+  color: var(--accent);
+  margin-bottom: 3px;
+}
+.fileHeader div {
+  min-width: 0;
+}
+.fileHeader b {
+  display: block;
+  font-size: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fileHeader span {
+  flex: none;
+  font: 12px var(--mono);
+}
+.maps section:last-child small,
+.maps section:last-child strong {
+  color: var(--mint);
+}
+[data-kind='Letter'] {
+  --hue: #ab88ff;
+}
+[data-kind='Number'] {
+  --hue: #ffb15f;
+}
+[data-kind='Symbol'] {
+  --hue: #53efcd;
+}
+[data-kind='Space'] {
+  --hue: #5d6486;
+}
+[data-kind='UTF-8'] {
+  --hue: #ff77c0;
+}
+.light [data-kind='Symbol'] {
+  --hue: #00a98e;
+}
+.bitmap {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows), 1fr);
+  height: clamp(142px, 30vh, 290px);
+  margin: 20px 0;
+  gap: 3px;
+  cursor: crosshair;
+}
+.bitmap span {
+  background: var(--hue);
+  opacity: var(--strength);
+  border-radius: 2px;
+}
+.bitmap .different {
+  background: #ff455f;
+  opacity: 1;
+  box-shadow: 0 0 5px #ff405f70;
+}
+.bitmap .selected {
+  opacity: 1;
+  box-shadow:
+    0 0 12px var(--hue),
+    0 0 0 2px var(--ink);
+  transform: scale(1.13);
+  z-index: 1;
+}
+.bitmap:focus-visible {
+  outline-offset: 6px;
+}
+.readout,
+.bytesContext {
+  font: 13px/1.5 var(--mono);
+}
+.readout {
+  border-top: 1px solid var(--line);
+  padding-top: 15px;
+}
+.readout strong {
+  color: var(--accent);
+}
+.readout code {
+  font: inherit;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+.readout i {
+  color: var(--ink);
+  background: var(--line);
+  border-radius: 6px;
+  min-width: 28px;
+  line-height: 28px;
+  text-align: center;
+  font-style: normal;
+}
+.bytesContext {
+  margin: 14px 0 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  justify-content: center;
+  padding: 10px 0;
+  gap: 0;
+  overflow: hidden;
+  white-space: pre;
+}
+.bytesContext span {
+  flex: 0 0 23ch;
+}
+.bytesContext span:first-child {
+  text-align: right;
+}
+.bytesContext mark {
+  background: var(--mint);
+  border-radius: 2px;
+  color: var(--bg);
+  padding: 0 2px;
+}
+.byteNav {
+  font: 11px var(--mono);
+}
+.byteNav button {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font-size: 17px;
+  width: 36px;
+  height: 30px;
+}
+.mapHelp {
+  text-align: center;
+}
+#modal[open]:has(.maps) {
+  animation: mapAppear 0.25s ease-out;
+}
+@keyframes mapAppear {
+  from {
+    opacity: 0;
+    transform: translateY(9px) scale(0.98);
+  }
+}
+@media (max-width: 970px) {
+  .status .signal {
+    max-width: 88px;
+    overflow: hidden;
+  }
+  .maps section {
+    padding: 15px;
+  }
+  .bitmap {
+    gap: 2px;
+  }
+  .byteIntro {
+    align-items: start;
+    flex-direction: column;
+  }
+}
+@media (min-width: 731px) and (max-width: 860px) {
+  #byteMap {
+    padding: 0 8px;
+  }
+  #byteMap span:last-child {
+    display: none;
+  }
+  .tools {
+    gap: 6px;
+  }
+  .tools .btn {
+    padding: 0 10px;
+  }
+}
+@media (max-width: 730px) {
+  #byteMap {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: end;
+    border: 0;
+    padding: 0 6px 0 0;
+  }
+  #byteMap span:last-child {
+    display: none;
+  }
+  .maps {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .bitmap {
+    height: 165px;
+    margin: 15px 0;
+  }
+  #modalBody:has(.maps) {
+    padding: 14px;
+  }
+  #modal:has(.maps) .bar {
+    padding: 0 14px;
+    height: 48px;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--panel);
+  }
+  .byteLegend {
+    font-size: 11px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .byteLegend span {
+    gap: 4px;
+  }
+  .readout,
+  .bytesContext {
+    font-size: 11px;
+  }
+  .status .signal {
+    max-width: 105px;
+    overflow: hidden;
+  }
+  .status {
+    gap: 7px;
+  }
+  #scene {
+    mask-image: linear-gradient(
+      90deg,
+      transparent 4%,
+      #0002 22%,
+      black 36%,
+      black 95%,
+      transparent
+    );
+  }
+}
+@media (max-width: 374px) {
+  #byteMap {
+    padding: 0 2px 0 0;
+  }
+  #minify {
+    margin-left: 0;
+  }
+  .byteLegend {
+    gap: 6px;
+  }
+  .byteLegend span {
+    font-size: 10px;
+    gap: 3px;
+  }
+  .maps section {
+    padding: 10px;
+  }
+  .status .signal {
+    max-width: 48px;
+  }
+}

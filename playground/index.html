@@ -62,7 +62,7 @@
     </header>
     <main class="wrap">
       <section id="hero" class="hero">
-        <canvas id="scene" aria-hidden="true"></canvas>
+        <canvas id="scene" aria-hidden="true" title="Drag to spin"></canvas>
         <div class="headcopy">
           <div class="overline">
             <span></span><span id="title">Compiler playground</span>
@@ -75,13 +75,31 @@
             Compile JavaScript and TypeScript locally in your browser.
           </p>
         </div>
-        <button
-          id="animate"
-          title="Pause animation"
-          aria-label="Pause animation"
-        >
-          <i data-icon="Pause"></i>
-        </button>
+        <div id="visuals">
+          <button
+            id="orbit"
+            title="Spinning core"
+            aria-label="Spinning core"
+            aria-pressed="true"
+          >
+            <i data-icon="Orbit"></i>
+          </button>
+          <button
+            id="plates"
+            title="Glass stack"
+            aria-label="Glass stack"
+            aria-pressed="false"
+          >
+            <i data-icon="Layers"></i>
+          </button>
+          <button
+            id="animate"
+            title="Pause animation"
+            aria-label="Pause animation"
+          >
+            <i data-icon="Pause"></i>
+          </button>
+        </div>
       </section>
       <div class="bench-frame">
         <div class="heading">
@@ -110,6 +128,16 @@
               aria-checked="false"
             >
               <span class="switch"></span>Minify
+            </button>
+            <button
+              id="byteMap"
+              disabled
+              aria-haspopup="dialog"
+              title="Inspect module bytes"
+              aria-label="Open byte map"
+            >
+              <span class="pixelMark" aria-hidden="true"></span
+              ><span>Byte map</span>
             </button>
             <span class="spacer"></span>
             <button
@@ -245,7 +273,15 @@
             <div class="status">
               <span class="localtag" id="sourceMark"
                 ><i data-icon="LockKeyhole"></i> Source</span
-              ><button id="domainHint"></button><span id="srcBytes"></span>
+              ><button id="domainHint"></button
+              ><button
+                id="sourceSignal"
+                class="signal"
+                aria-label="Explore input bytes"
+                title="Open byte map"
+                hidden
+              ></button
+              ><span id="srcBytes"></span>
             </div>
           </section>
           <button class="flow" title="Compile" aria-label="Compile code">
@@ -283,7 +319,15 @@
             <div id="message" hidden role="status"></div>
             <div class="status">
               <span id="state" role="status">Loading compiler…</span
-              ><span id="time"></span><span id="outBytes"></span>
+              ><span id="time"></span
+              ><button
+                id="clientSignal"
+                class="signal"
+                aria-label="Explore output bytes"
+                title="Open byte map"
+                hidden
+              ></button
+              ><span id="outBytes"></span>
             </div>
           </section>
         </div>
