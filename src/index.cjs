@@ -48,6 +48,7 @@ function audit(code, format, policy) {
       }
     },
   })
+  return tree
 }
 // Normalize the opt-in information-elimination options into concrete esbuild
 // settings plus a plain summary recorded in the signed manifest. Defaults (no
@@ -101,6 +102,8 @@ async function bundle(
   expose,
   elim,
   policy,
+  backend,
+  customer,
 ) {
   const esbuild = require('esbuild')
   if (!features || typeof features !== 'object' || Array.isArray(features))
@@ -211,17 +214,41 @@ async function bundle(
       'Unexpected assets. Only self-contained JS modules are supported.',
     )
   const code = js.text.replace(/^#![^\n]*\n/, '')
-  audit(code, format, policy)
+  const ast = audit(code, format, policy)
+  if (backend) {
+    const optimized = require('./backend.cjs').optimize(code, ast, customer)
+    if (optimized.code !== code) audit(optimized.code, format, policy)
+    return { ...optimized, legal: legal?.contents }
+  }
   return { code, legal: legal?.contents }
 }
 
-async function build({
+async function build(options) {
+  const { entry, out, privateKey, onReport } = options
+  if (!entry || !out || !privateKey)
+    throw Error('entry, out and privateKey are required')
+  if (onReport !== undefined && typeof onReport !== 'function')
+    throw Error('Expected a report callback')
+  if (fs.statSync(entry).isDirectory()) {
+    return require('./backend.cjs').project(options)
+  }
+  if (
+    ['config', 'entries', 'dependencies', 'probes'].some(
+      (k) => options[k] !== undefined,
+    )
+  )
+    throw Error('Project options require a staged source directory')
+  return buildFile(options)
+}
+
+async function buildFile({
+  onReport,
   entry,
   out,
   privateKey,
   outcomesOnly = false,
   mode = outcomesOnly ? 'portable' : 'bytecode',
-  guard = false,
+  guard = mode === 'bytecode',
   platform = 'node',
   format = platform === 'browser' ? 'esm' : 'cjs',
   keepNames = false,
@@ -252,8 +279,6 @@ async function build({
     throw new Error('Mode must be bytecode or portable')
   if (typeof customer !== 'string' || !/^[a-zA-Z0-9._-]{1,80}$/.test(customer))
     throw new Error('Invalid customer ID')
-  if (!entry || !out || !privateKey)
-    throw new Error('entry, out and privateKey are required')
   if (
     !['node', 'browser'].includes(platform) ||
     !['cjs', 'esm'].includes(format)
@@ -302,7 +327,7 @@ async function build({
   }
   if (policy?.disclosure && platform !== 'node')
     throw Error('Disclosure probes require Node')
-  const { code, legal, checks } = await bundle(
+  const { code, legal, checks, report } = await bundle(
     entry,
     features,
     exclude,
@@ -313,7 +338,10 @@ async function build({
     expose,
     elim,
     policy,
+    mode === 'bytecode',
+    customer,
   )
+  if (report) await onReport?.(report)
   fs.mkdirSync(path.dirname(dest), { recursive: true })
   if (policy?.hidden(fs.realpathSync(path.dirname(dest))))
     throw Error('Output inside private directory')
@@ -400,6 +428,7 @@ async function build({
     const manifest = {
       format: 1,
       product: 'Obv-Spar',
+      compiler: mode === 'bytecode' ? 'X' : undefined,
       version: require('../package.json').version,
       customer,
       mode,
@@ -477,8 +506,10 @@ async function build({
   }
 }
 module.exports = {
-  ...require('./guard.cjs'),
+  guard: require('./guard.cjs').guard,
+  verifyGuarded: require('./guard.cjs').verifyGuarded,
   build,
+  compare: require('./core.cjs').compare,
   verify,
   keygen,
   flags,

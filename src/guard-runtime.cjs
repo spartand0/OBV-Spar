@@ -132,7 +132,21 @@ function monitor(root, publicKey, inventoryFn, verify, sweep, mode) {
   }
   function changed(event, filename) {
     try {
-      if (!filename) return stop()
+      // macOS can deliver a late rename for the release directory itself
+      // after atomic publication. Verify the complete pinned inventory.
+      if (
+        !filename ||
+        (event === 'rename' && filename === path.basename(root))
+      ) {
+        const actual = inventoryFn(root)
+        if (Object.keys(actual).length + 2 !== Object.keys(expected).length)
+          return stop()
+        for (const name of Object.keys(expected)) {
+          if (name === 'manifest.json' || name === 'signature.bin') check(name)
+          else if (actual[name] !== expected[name]) return stop()
+        }
+        return
+      }
       const rel = filename.split(path.sep).join('/')
       const watch = owners.get(rel)
       if (watch) watch()

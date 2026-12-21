@@ -12,7 +12,10 @@ obv-spar init DIR               Create a TypeScript starter in a fresh directory
 obv-spar doctor [--json]        Check Node, esbuild, Rust and tar
 obv-spar --version
 obv-spar keygen KEYS
-obv-spar build ENTRY --out DIR --key KEYS/signing.pem [--mode bytecode|portable] [--guard]
+obv-spar build DIR --out DIR --key KEYS/signing.pem [--entry server.ts ...]
+                   [--config FILE] [--probes FILE] [--dependencies node_modules] [--customer ID]
+obv-spar compare SAMPLES.json [--budget PERCENT]
+obv-spar build ENTRY --out DIR --key KEYS/signing.pem [--mode bytecode|portable] [--no-guard]
                      [--customer ID] [--policy FILE] [--outcomes-only] [--edition A|B|C|D] [--features features.json] [--exclude FILE ...]
                      [--platform node|browser] [--format cjs|esm] [--keep-names] [--expose NAME ...]
                      [--strip] [--drop-console] [--mangle-props REGEX] [--strip-legal]
@@ -22,11 +25,13 @@ obv-spar seal DIR --out DIR --key KEYS/signing.pem
 obv-spar guard DIR --out DIR --key KEYS/signing.pem --entry app.js [--entry worker.js] [--dependencies node_modules]
 obv-spar verify-guard DIR --public-key KEYS/verify.pem [--pin SHA256]
 obv-spar verify DIR --public-key KEYS/verify.pem [--customer ID] [--pin SHA256] [--outcomes-only] [--guard]
-obv-spar run DIR --public-key KEYS/verify.pem [--customer ID] [--pin SHA256] [--guard] -- [app arguments]
+obv-spar run DIR --public-key KEYS/verify.pem [--customer ID] [--pin SHA256] [--guard] [--entry worker.js] -- [app arguments]
 
 Pass --key - to read a signing key from stdin in CI. Policy modules run on the build host.
 Use --outcomes-only with a private function entry and --policy to publish only generated lookups.
-Use build --guard for Node bytecode with live file checks. A mismatch exits the Node process with status 78.
+Node builds use the X compiler and continuous checks by default. A mismatch exits with status 78.
+For a staged directory use --config for project settings. Only pass --probes for trusted code.
+Use --no-guard on a bytecode entry for a startup checksum only.
 Use verify --guard or run --guard to require a release built with those checks.
 For B and D workflows select public exports in policy customers or with --expose. Keep build JSON private.
 Use a fresh output directory. Feature names are uppercase boolean keys read as
@@ -65,6 +70,10 @@ async function main() {
       out: { type: 'string' },
       mode: { type: 'string' },
       guard: { type: 'boolean' },
+      'no-guard': { type: 'boolean' },
+      config: { type: 'string' },
+      probes: { type: 'string' },
+      budget: { type: 'string' },
       key: { type: 'string' },
       exclude: { type: 'string', multiple: true },
       customer: { type: 'string' },
@@ -96,12 +105,13 @@ async function main() {
       return console.log(
         [
           'Obv-Spar ' + report.version + '  /  ' + report.target,
+          'Node compiler      X (Rust / WebAssembly)',
           'Portable builds    esbuild ' + report.esbuild,
           'Node bytecode      ' +
             (report.bytecode
               ? 'supported Node major'
               : 'requires Node 22 or 24'),
-          'Editions A–D       ' +
+          'Native / A–D       ' +
             (report.rustc ||
               'optional rustc missing (use portable policies without --edition)'),
           'CI archives        ' + (report.tar || 'tar unavailable'),
@@ -126,12 +136,18 @@ async function main() {
     throw new Error(help)
   const allowed = {
     init: [],
+    compare: ['budget'],
     keygen: [],
     archive: ['out', 'public-key', 'customer', 'target', 'pin'],
     seal: ['out', 'key'],
     guard: ['out', 'key', 'entry', 'dependencies'],
     'verify-guard': ['public-key', 'pin'],
     build: [
+      'config',
+      'probes',
+      'entry',
+      'dependencies',
+      'no-guard',
       'expose',
       'platform',
       'format',
@@ -156,13 +172,22 @@ async function main() {
       'exclude',
     ],
     verify: ['public-key', 'customer', 'pin', 'outcomes-only', 'guard'],
-    run: ['public-key', 'customer', 'pin', 'guard'],
+    run: ['public-key', 'customer', 'pin', 'guard', 'entry'],
   }
   if (
     !Object.hasOwn(allowed, cmd) ||
     Object.keys(values).some((k) => !allowed[cmd].includes(k))
   )
     throw new Error(help)
+  if (cmd === 'compare') {
+    const report = require('./core.cjs').compare(
+      JSON.parse(fs.readFileSync(file, 'utf8')),
+      Number(values.budget ?? 0),
+    )
+    console.log(JSON.stringify(report, null, 2))
+    if (!report.pass) process.exitCode = 2
+    return
+  }
   if (cmd === 'init') {
     require('./start.cjs').init(file)
     console.log('Starter created in ' + path.resolve(file))
@@ -216,17 +241,29 @@ async function main() {
     if (!values.key || !values.out) throw new Error('Specify --key and --out')
     const features = values.features
       ? JSON.parse(fs.readFileSync(values.features, 'utf8'))
-      : {}
+      : undefined
+    if (values.guard && values['no-guard'])
+      throw Error('Conflicting guard options')
+    let report
     let assessment
     const result = await build({
-      onAssessment: (report) => {
-        assessment = report
+      onReport: (value) => {
+        report = value
       },
+      onAssessment: values.policy
+        ? (value) => {
+            assessment = value
+          }
+        : undefined,
+      entries: values.entry,
+      dependencies: values.dependencies,
+      config: values.config,
+      probes: values.probes,
       entry: file,
       out: values.out,
       privateKey: fs.readFileSync(values.key === '-' ? 0 : values.key),
       mode: values.mode,
-      guard: values.guard,
+      guard: values['no-guard'] ? false : values.guard,
       expose: values.expose,
       platform: values.platform,
       format: values.format,
@@ -262,6 +299,7 @@ async function main() {
       JSON.stringify(
         {
           ...result,
+          report,
           assessment,
           pin: require('./signatures.cjs').digest(
             fs.readFileSync(path.join(values.out, 'manifest.json')),
@@ -284,12 +322,23 @@ async function main() {
         'Verified ' +
           (meta.customer || 'framework output') +
           ' (' +
-          (meta.outcomesOnly ? 'outcomes only' : meta.mode) +
+          (meta.mode === 'guard'
+            ? 'backend'
+            : meta.outcomesOnly
+              ? 'outcomes only'
+              : meta.mode) +
           (meta.integrity === 'continuous' ? ' + continuous guard' : '') +
           ')',
       )
     if (meta.mode === 'tree' || meta.platform === 'browser')
       throw Error('Run requires a Node build')
+    if (
+      values.entry &&
+      (meta.mode !== 'guard' ||
+        values.entry.length !== 1 ||
+        !meta.entries.includes(values.entry[0]))
+    )
+      throw Error('Specify one declared backend entry')
     const argv = meta.mode === 'bytecode' ? flags : []
     const child = spawnSync(
       process.execPath,
@@ -297,8 +346,15 @@ async function main() {
         ...argv,
         path.resolve(
           file,
-          meta.moduleFormat === 'esm' ? 'index.mjs' : 'index.cjs',
+          meta.mode === 'guard'
+            ? 'guard.cjs'
+            : meta.moduleFormat === 'esm'
+              ? 'index.mjs'
+              : 'index.cjs',
         ),
+        ...(meta.mode === 'guard'
+          ? [values.entry?.[0] ?? meta.entries[0]]
+          : []),
         ...forwarded,
       ],
       { stdio: 'inherit' },

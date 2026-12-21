@@ -2,10 +2,7 @@ use serde::Deserialize;
 use serde_json::{json, Value as V};
 use std::{
     collections::{BTreeMap, BTreeSet},
-    fs,
-    io::{BufRead, BufReader, Write},
-    path::{Path, PathBuf},
-    process::{Command, Stdio},
+    path::PathBuf,
 };
 mod adaptive;
 mod compare;
@@ -96,47 +93,6 @@ fn number(v: f64) -> Result<String> {
         Err("non-finite literal".into())
     }
 }
-fn visit(root: &Path, sub: &Path, files: &mut Files) -> Result<()> {
-    for ent in fs::read_dir(sub)? {
-        let e = ent?;
-        let p = e.path();
-        let raw = p.strip_prefix(root)?.to_str().ok_or("non-UTF8 path")?;
-        if raw.contains('\\') {
-            return Err("backslashes in paths are unsupported".into());
-        }
-        let rel = raw.to_owned();
-        let ty = e.file_type()?;
-        if ty.is_symlink() {
-            return Err(format!("symlink in input: {rel}").into());
-        }
-        if ty.is_dir() {
-            if !matches!(e.file_name().to_str(), Some("node_modules" | ".git")) {
-                visit(root, &p, files)?
-            }
-        } else if ty.is_file() {
-            files.insert(rel);
-        }
-    }
-    Ok(())
-}
-fn bridge(mode: &str, dir: &Path, input: &V) -> Result<Vec<Module>> {
-    let mut child = Command::new("node")
-        .arg(concat!(env!("CARGO_MANIFEST_DIR"), "/bridge.cjs"))
-        .arg(mode)
-        .arg(dir)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()?;
-    serde_json::to_writer(child.stdin.take().unwrap(), input)?;
-    let mut out = vec![];
-    for line in BufReader::new(child.stdout.take().unwrap()).lines() {
-        out.push(serde_json::from_str(&line?)?)
-    }
-    if !child.wait()?.success() {
-        return Err(format!("{mode} failed").into());
-    }
-    Ok(out)
-}
 fn resolve(file: &str, spec: &str, files: &Files) -> Option<String> {
     let mut p = PathBuf::from(file);
     p.pop();
@@ -157,9 +113,21 @@ fn resolve(file: &str, spec: &str, files: &Files) -> Option<String> {
         .map(|x| format!("{path}{x}"))
         .find(|f| files.contains(f))
 }
-fn run(policy: &Policy, src: &Path, dest: &Path) -> Result<V> {
-    let mut inventory = Files::new();
-    visit(src, src, &mut inventory)?;
+#[derive(Deserialize)]
+struct Plan {
+    policy: Policy,
+    inventory: Files,
+    modules: Vec<Module>,
+}
+
+fn plan(
+    Plan {
+        policy,
+        inventory,
+        modules,
+    }: Plan,
+) -> Result<V> {
+    let mut addons = Map::new();
     for a in &policy.assets {
         if !inventory.contains(a)
             || a.split('/').any(|x| x.starts_with('.'))
@@ -190,12 +158,6 @@ fn run(policy: &Policy, src: &Path, dest: &Path) -> Result<V> {
                 .into(),
         );
     }
-    if policy.assets.contains("package.json") {
-        let pkg: V = serde_json::from_slice(&fs::read(src.join("package.json"))?)?;
-        if pkg["type"] == "module" {
-            return Err("X emits CommonJS. Use a staged CommonJS package.json".into());
-        }
-    }
     let mut names = Map::<Vec<String>>::new();
     for (file, intrinsics) in &policy.dice {
         names.insert(file.clone(), intrinsics.keys().cloned().collect());
@@ -203,7 +165,6 @@ fn run(policy: &Policy, src: &Path, dest: &Path) -> Result<V> {
     for (f, items) in policy.native.iter().chain(&policy.outcomes) {
         names.entry(f.clone()).or_default().extend(items.clone())
     }
-    let modules = bridge("parse", src, &json!({"files":code,"names":names}))?;
     let mut all = policy.assets.clone();
     for m in &modules {
         if !all.insert(m.file.clone()) {
@@ -297,7 +258,7 @@ fn run(policy: &Policy, src: &Path, dest: &Path) -> Result<V> {
             }
             let replacement =
                 if let Some(digest) = policy.dice.get(&m.file).and_then(|v| v.get(&name)) {
-                    let output = native::dice(f, &name, &m.file, dest, digest)?;
+                    let output = native::dice(f, &name, &m.file, &mut addons, digest)?;
                     native_functions.push(tag);
                     output
                 } else if policy
@@ -305,7 +266,7 @@ fn run(policy: &Policy, src: &Path, dest: &Path) -> Result<V> {
                     .get(&m.file)
                     .is_some_and(|v| v.contains(&name))
                 {
-                    let output = native::emit(f, &name, &m.file, dest)?;
+                    let output = native::emit(f, &name, &m.file, &mut addons)?;
                     native_functions.push(tag);
                     output
                 } else {
@@ -354,86 +315,57 @@ fn run(policy: &Policy, src: &Path, dest: &Path) -> Result<V> {
             }
         }
         let keep_names = !policy.allow_name_changes.contains(&m.file);
-        emitted.push(json!({"file":m.file,"code":m.code,"edits":edits,"keepNames":keep_names}));
+        emitted.push(json!({"file":m.file,"edits":edits,"keepNames":keep_names}));
     }
     if !names.is_empty() || selected.len() != policy.constants.len() {
         return Err(format!("unmatched function or customer flag. matched: {selected:?}, missing modules: {names:?}").into());
     }
     let count = emitted.len();
-    bridge("emit", dest, &V::Array(emitted))?;
-    for file in &policy.assets {
-        let target = dest.join(file);
-        fs::create_dir_all(target.parent().unwrap())?;
-        fs::copy(src.join(file), target)?;
-    }
-    Ok(
-        json!({"customer":policy.customer,"inputs":code.len(),"outputs":count,"assets":policy.assets.len(),
+    let report = json!({"customer":policy.customer,"inputs":code.len(),"outputs":count,"assets":policy.assets.len(),
  "static_reachable_modules":graph.keys().filter(|n|reached.contains(*n)).count(),"edges":graph.values().map(|s|s.len()).sum::<usize>(),
  "dependencies":graph,"external":external,"dynamic":dynamic,"unresolved":missing,"pruned":removed,"excluded_edges":excluded,
- "constant_folds":folds,"specializations":selected,"native":native_functions,"outcomes":tables, "allow_name_changes":policy.allow_name_changes}),
-    )
+ "constant_folds":folds,"specializations":selected,"native":native_functions,"outcomes":tables, "allow_name_changes":policy.allow_name_changes});
+    Ok(json!({"report":report, "files":emitted, "addons":addons}))
 }
-fn build() -> Result<()> {
-    let args: Vec<_> = std::env::args().collect();
-    if args.len() == 4 && args[1] == "compare" {
-        let data: V = serde_json::from_slice(&fs::read(&args[2])?)?;
-        let result = compare::evaluate(&data, args[3].parse()?)?;
-        println!("{}", serde_json::to_string_pretty(&result)?);
-        if result["pass"] == false {
-            std::process::exit(2)
+
+// Host code handles filesystem access, parsing, printing and optional profiling.
+// No application code, signing keys or host imports are needed inside WebAssembly.
+fn execute(command: u32, bytes: &[u8]) -> Result<V> {
+    match command {
+        0 => plan(serde_json::from_slice(bytes)?),
+        1 => adaptive::select(serde_json::from_slice(bytes)?),
+        2 => {
+            let (data, budget) = serde_json::from_slice(bytes)?;
+            compare::evaluate(&data, budget)
         }
-        return Ok(());
+        _ => Err("Unknown compiler operation".into()),
     }
-    let adapt = args.len() == 7 && args[1] == "adapt";
-    if !adapt && (args.len() != 6 || args[1] != "build") {
-        return Err(
-            "usage: obv-spar-x build POLICY STAGED_SOURCE NEW_OUTPUT PRIVATE_REPORT | adapt POLICY STAGED_SOURCE NEW_OUTPUT PRIVATE_REPORT PROBES | compare SAMPLES BUDGET_PERCENT".into(),
-        );
-    }
-    let policy: Policy = serde_json::from_slice(&fs::read(&args[2])?)?;
-    let src = Path::new(&args[3]).canonicalize()?;
-    let out = Path::new(&args[4]);
-    let report = Path::new(&args[5]);
-    let parent = out
-        .parent()
-        .filter(|p| !p.as_os_str().is_empty())
-        .unwrap_or(Path::new("."))
-        .canonicalize()?;
-    if out.exists() || report.exists() || parent.starts_with(&src) {
-        return Err("use fresh output/report paths outside source".into());
-    }
-    let tmp = parent.join(format!(".obv-x-{}", std::process::id()));
-    fs::create_dir(&tmp)?;
-    let result = (|| -> Result<()> {
-        let info = if adapt {
-            adaptive::run_adaptive(&policy, &src, &tmp, Path::new(&args[6]))?
-        } else {
-            run(&policy, &src, &tmp)?
-        };
-        let file = fs::OpenOptions::new()
-            .create_new(true)
-            .write(true)
-            .open(report)?;
-        serde_json::to_writer_pretty(file, &info)?;
-        fs::rename(&tmp, out)?;
-        println!(
-            "Built {} modules, native functions: {}, outcome tables: {}",
-            info["outputs"],
-            info["native"].as_array().unwrap().len(),
-            info["outcomes"].as_object().unwrap().len()
-        );
-        Ok(())
-    })();
-    if result.is_err() {
-        let _ = fs::remove_dir_all(tmp);
-    }
-    result
 }
-fn main() {
-    if let Err(e) = build() {
-        eprintln!("obv-spar-x: {e}");
-        std::process::exit(1)
-    }
+
+thread_local! {
+    static INPUT: std::cell::RefCell<Vec<u8>> = const {std::cell::RefCell::new(Vec::new())};
+    static OUTPUT: std::cell::RefCell<Vec<u8>> = const {std::cell::RefCell::new(Vec::new())};
+}
+#[no_mangle]
+pub extern "C" fn reserve(len: usize) -> *mut u8 {
+    INPUT.with_borrow_mut(|v| {
+        v.resize(len, 0);
+        v.as_mut_ptr()
+    })
+}
+#[no_mangle]
+pub extern "C" fn compile(command: u32) -> *const u8 {
+    INPUT.with_borrow(|bytes| {
+        OUTPUT.with_borrow_mut(|out| {
+            let result = execute(command, bytes).unwrap_or_else(|e| json!({"error":e.to_string()}));
+            *out = serde_json::to_vec(&result).unwrap();
+            out.as_ptr()
+        })
+    })
+}
+#[no_mangle]
+pub extern "C" fn size() -> usize {
+    OUTPUT.with_borrow(Vec::len)
 }
 
 #[cfg(test)]

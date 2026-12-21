@@ -8,7 +8,7 @@ The homepage pairs a [TypeScript checkout API](example/src) with its signed [gua
 
 The download targets the build host's Node version, platform, CPU architecture and V8 settings. Rebuild for each deployment target. The editor produces portable JavaScript in the browser. See [delivery formats](../README.md#pick-a-delivery-format) for the differences.
 
-The chart uses [measured results](example/benchmark.json) for the checkout API. Run `npm run bench:bytecode` from the repository root to repeat the comparison. It tests bundled JavaScript, plain bytecode and guarded bytecode in rotating order. The larger backend described below the chart used Obv-Spar X in a separate experiment.
+The chart uses [measured results](example/benchmark.json) for the checkout API. Run `npm run bench:bytecode` from the repository root to repeat the comparison. It tests bundled JavaScript, plain bytecode and guarded bytecode in rotating order. The larger backend described below the chart used an earlier version of the adaptive backend optimizer.
 
 ## Browser editor
 

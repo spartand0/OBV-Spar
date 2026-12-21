@@ -24,7 +24,7 @@ export async function sign(report, spec) {
   const stats = report.stats
   const manifest = json({
     product: 'Obv-Spar',
-    version: '0.9.0-rc.1',
+    version: __OBV_VERSION__,
     format: 1,
     mode: 'portable',
     platform: 'node',

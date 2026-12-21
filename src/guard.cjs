@@ -10,20 +10,23 @@ const {
 } = require('./guard-runtime.cjs')
 const { digest } = require('./signatures.cjs')
 
-function guard({ entry, out, entries, privateKey, dependencies }) {
+function checkDestination(dest, inputs) {
+  if (fs.existsSync(dest)) throw Error('Destination exists')
+  let ancestor = path.dirname(dest)
+  while (!fs.existsSync(ancestor)) ancestor = path.dirname(ancestor)
+  const parent = fs.realpathSync(ancestor)
+  for (const root of inputs.filter(Boolean)) {
+    if (parent === root || parent.startsWith(root + path.sep))
+      throw Error('Destination must be outside inputs')
+  }
+}
+function guard({ entry, out, entries, privateKey, dependencies, customer }) {
   const src = fs.realpathSync(entry)
   const dest = path.resolve(out)
   if (!Array.isArray(entries) || !entries.length)
     throw Error('Specify at least one CommonJS entry')
   const deps = dependencies && fs.realpathSync(dependencies)
-  if (fs.existsSync(dest)) throw Error('Destination exists')
-  let ancestor = path.dirname(dest)
-  while (!fs.existsSync(ancestor)) ancestor = path.dirname(ancestor)
-  const parent = fs.realpathSync(ancestor)
-  for (const root of [src, deps].filter(Boolean)) {
-    if (parent === root || parent.startsWith(root + path.sep))
-      throw Error('Destination must be outside inputs')
-  }
+  checkDestination(dest, [src, deps])
   const key = crypto.createPrivateKey(privateKey)
   if (key.asymmetricKeyType !== 'ed25519')
     throw Error('Expected Ed25519 signing key')
@@ -117,6 +120,11 @@ function guard({ entry, out, entries, privateKey, dependencies }) {
     const meta = {
       format: 1,
       mode: 'guard',
+      product: 'Obv-Spar',
+      version: require('../package.json').version,
+      integrity: 'continuous',
+      customer,
+      compiler: customer === undefined ? undefined : 'X',
       entries,
       modules: modules.length,
       files,
@@ -150,4 +158,4 @@ function verifyGuarded(dir, key, { pin } = {}) {
     throw Error('Release pin mismatch')
   return meta
 }
-module.exports = { guard, verifyGuarded }
+module.exports = { guard, verifyGuarded, checkDestination }

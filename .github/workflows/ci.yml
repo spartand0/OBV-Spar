@@ -19,6 +19,9 @@ jobs:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
       - run: npm ci --no-fund --no-audit
+      - run: rustup target add wasm32-unknown-unknown
+      - run: cargo fetch --locked --manifest-path rust/Cargo.toml
+      - run: npm run build:compiler
       - run: npm run doctor
       - run: npm run demo
       - run: npm run test:rust

@@ -15,7 +15,6 @@ function setup(t) {
   const pub = fs.readFileSync(path.join(root, 'keys/verify.pem'))
   const options = {
     entry: path.join(root, 'server.ts'),
-    guard: true,
     privateKey: fs.readFileSync(path.join(root, 'keys/signing.pem')),
     out: path.join(root, 'release'),
   }
@@ -70,9 +69,12 @@ test('guarded bytecode verifies on direct import and does not hold open a short 
   }
 })
 
-test('live guard is explicit and cannot silently fall back to portable or plain bytecode', async (t) => {
+test('live guard defaults to bytecode and can be explicitly disabled', async (t) => {
   const { options, pub } = setup(t)
-  await assert.rejects(build({ ...options, mode: 'portable' }), /bytecode/)
+  await assert.rejects(
+    build({ ...options, mode: 'portable', guard: true }),
+    /bytecode/,
+  )
   await assert.rejects(build({ ...options, guard: 'false' }), /boolean/)
   await build({ ...options, guard: false })
   assert.throws(() => verify(options.out, pub, { guard: true }), /continuous/)
@@ -133,3 +135,25 @@ test(
     }
   },
 )
+
+test('a delayed directory rename checks the inventory before stopping the process', async (t) => {
+  const { options } = setup(t)
+  await build(options)
+  const code = `
+ const fs=require('node:fs')
+ let change
+ fs.watch=(root,opts,fn)=>{change=fn;return new (require('node:events').EventEmitter)()}
+ require('./')
+ change('rename','release')
+ console.log('unchanged')
+ fs.writeFileSync('unexpected','x')
+ change('rename','release')
+ `
+  const result = spawnSync(process.execPath, [...flags, '-e', code], {
+    cwd: options.out,
+    encoding: 'utf8',
+    timeout: 5000,
+  })
+  assert.equal(result.stdout.trim(), 'unchanged')
+  assert.equal(result.status, 78)
+})

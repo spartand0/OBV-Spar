@@ -75,6 +75,15 @@ function verify(dir, publicKey, expected = {}) {
   )
     throw new Error('Release signature verification failed')
   const meta = JSON.parse(bytes)
+  if (meta.mode === 'guard' && !expected.outcomesOnly) {
+    if (expected.customer !== undefined && expected.customer !== meta.customer)
+      throw Error('Customer mismatch')
+    return require('./guard.cjs').verifyGuarded(
+      dir,
+      key.export({ type: 'spki', format: 'pem' }),
+      { pin: expected.pin },
+    )
+  }
   if (
     expected.guard &&
     (meta.mode !== 'bytecode' ||

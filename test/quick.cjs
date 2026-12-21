@@ -189,9 +189,9 @@ async function main() {
     })
   console.log('Passed in', report.durationMs, 'ms')
 }
-main()
-  .catch((e) => {
-    console.error(e)
-    process.exitCode = 1
-  })
-  .finally(() => fs.rmSync(root, { recursive: true, force: true }))
+// Keep guarded releases intact until the benchmark process exits.
+process.on('exit', () => fs.rmSync(root, { recursive: true, force: true }))
+main().catch((e) => {
+  console.error(e)
+  process.exitCode = 1
+})

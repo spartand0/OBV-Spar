@@ -18,9 +18,9 @@ fi
 work=$(mktemp -d)
 trap 'node -e "require(\"node:fs\").rmSync(process.argv[1],{recursive:true,force:true})" "$work"' EXIT
 set -- build "$OBV_ENTRY" --key - --mode bytecode --out "$work/release" --customer "$OBV_CUSTOMER"
-case "${OBV_GUARD:-0}" in
-  1) set -- "$@" --guard ;;
-  0) ;;
+case "${OBV_GUARD:-1}" in
+  1) ;;
+  0) set -- "$@" --no-guard ;;
   *) echo "OBV_GUARD must be 0 or 1" >&2; exit 1 ;;
 esac
 if [ -n "${OBV_EDITION:-}" ]; then set -- "$@" --edition "$OBV_EDITION"; fi

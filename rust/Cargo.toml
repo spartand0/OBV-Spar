@@ -1,9 +1,22 @@
 [package]
 name = "obv-spar"
-version = "0.9.0-rc.1"
+version = "0.9.0"
 edition = "2021"
 license = "AGPL-3.0-only"
 publish = false
 [[bin]]
 name = "obv-spar"
 path = "main.rs"
+
+[lib]
+path = "backend/mod.rs"
+crate-type = ["cdylib"]
+
+[dependencies]
+serde_json = { version = "1", features = ["float_roundtrip"] }
+serde = { version = "1", features = ["derive"] }
+
+[profile.release]
+opt-level = "s"
+strip = true
+lto = true

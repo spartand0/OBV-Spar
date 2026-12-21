@@ -101,7 +101,7 @@ for (const mode of ['portable', 'bytecode']) {
 }
 test('bytecode rejects a runtime mismatch and corrupted cache before running the application', async (t) => {
   const { p, compile } = sample(t)
-  await compile()
+  await compile({ guard: false })
   const bad = exec([p('dist')])
   assert.notEqual(bad.status, 0)
   assert.match(bad.stderr, /matching V8/)

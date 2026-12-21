@@ -1,5 +1,4 @@
 use super::*;
-use std::process::Command;
 
 // Only accept straight-line, side-effect-free f64 expressions. Bindings are
 // numbered so no JS identifier can change Rust syntax or capture a helper.
@@ -94,7 +93,7 @@ fn lower(f: &V) -> Result<(Vec<String>, String)> {
     }
     Ok((args, body))
 }
-pub fn emit(f: &V, name: &str, file: &str, staging: &Path) -> Result<String> {
+pub fn emit(f: &V, name: &str, file: &str, staging: &mut Map<String>) -> Result<String> {
     let (args, body) = lower(f)?;
     let src = include_str!("addon.rs.in")
         .replace("ARG_READ", include_str!("number.rs.in"))
@@ -106,7 +105,13 @@ pub fn emit(f: &V, name: &str, file: &str, staging: &Path) -> Result<String> {
 }
 // Explicit, source-pinned intrinsic. The release author opts into this
 // contract, independently of the straight-line numeric lowering above.
-pub fn dice(f: &V, name: &str, file: &str, dest: &Path, expected: &str) -> Result<String> {
+pub fn dice(
+    f: &V,
+    name: &str,
+    file: &str,
+    dest: &mut Map<String>,
+    expected: &str,
+) -> Result<String> {
     if f["digest"] != expected || list(&f["params"])?.len() != 2 {
         return Err("Dice contract changed, review source".into());
     }
@@ -126,49 +131,14 @@ pub fn dice(f: &V, name: &str, file: &str, dest: &Path, expected: &str) -> Resul
     }}"#
     ))
 }
-fn compile(src: &str, name: &str, file: &str, staging: &Path) -> Result<String> {
-    let module = format!(
-        "{}.{}.node",
-        Path::new(file).file_name().unwrap().to_str().unwrap(),
-        name
-    );
-    let dir = staging.join(file).parent().unwrap().to_owned();
-    fs::create_dir_all(&dir)?;
-    let mut cmd = Command::new("rustc");
-    cmd.args([
-        "-",
-        "--edition=2021",
-        "--crate-name=obv_compute",
-        "--crate-type=cdylib",
-        "-O",
-        "-Cpanic=abort",
-        "-Aunused_parens",
-        "-Adead_code",
-    ]);
-    if cfg!(target_os = "macos") {
-        cmd.args(["-Clink-arg=-Wl,-undefined,dynamic_lookup"]);
-    }
-    // An absolute output name becomes part of LC_ID_DYLIB on macOS.
-    // Keep the build machine's paths out of the delivered module.
-    let mut proc = cmd
-        .current_dir(&dir)
-        .arg("-o")
-        .arg(&module)
-        .stdin(Stdio::piped())
-        .spawn()?;
-    proc.stdin.take().unwrap().write_all(src.as_bytes())?;
-    if !proc.wait()?.success() {
-        return Err("native compilation failed".into());
-    }
-    let loaded = Command::new("node")
-        .args([
-            "-e",
-            "if(typeof require(process.argv[1])!=='function')process.exit(1)",
-        ])
-        .arg(dir.join(&module))
-        .status()?;
-    if !loaded.success() {
-        return Err("target Node rejected the compiled addon".into());
+fn compile(src: &str, name: &str, file: &str, staging: &mut Map<String>) -> Result<String> {
+    let (dir, base) = file.split_at(file.rfind('/').map_or(0, |idx| idx + 1));
+    let module = format!("{base}.{name}.node");
+    if staging
+        .insert(format!("{dir}{module}"), src.into())
+        .is_some()
+    {
+        return Err("duplicate native function".into());
     }
     Ok(serde_json::to_string(&format!("./{module}"))?)
 }

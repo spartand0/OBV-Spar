@@ -6,6 +6,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { checkoutBytecode } from './example/bytecode.mjs'
 process.chdir(fileURLToPath(new URL('.', import.meta.url)))
+const { version } = JSON.parse(fs.readFileSync('../package.json', 'utf8'))
 const out = 'dist/'
 fs.rmSync(out, { recursive: true, force: true })
 fs.mkdirSync(out)
@@ -71,6 +72,7 @@ const built = await build({
   minify: true,
   legalComments: 'eof',
   define: {
+    __OBV_VERSION__: JSON.stringify(version),
     __CHECKOUT__: JSON.stringify(sample),
     __NODE_EXAMPLE__: JSON.stringify(
       fs.readFileSync('../src/editions.cjs', 'utf8'),
@@ -111,7 +113,11 @@ for (const file of Object.keys(built.metafile.inputs)) {
   }
 }
 fs.writeFileSync(out + 'licenses.txt', Array.from(notices).join('\n\n'))
-for (const f of ['editor.html', 'mark.svg']) fs.copyFileSync(f, out + f)
+fs.copyFileSync('mark.svg', out + 'mark.svg')
+fs.writeFileSync(
+  out + 'editor.html',
+  fs.readFileSync('editor.html', 'utf8').replace('__OBV_VERSION__', version),
+)
 fs.writeFileSync(
   out + 'index.html',
   fs

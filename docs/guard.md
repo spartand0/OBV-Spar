@@ -6,16 +6,16 @@ From a source checkout, install dependencies with `npm ci` and use Node 22 or 24
 
 ```sh
 node src/cli.cjs keygen keys
-node src/cli.cjs build playground/example/src/server.ts --guard --out release --key keys/signing.pem
+node src/cli.cjs build playground/example/src/server.ts --out release --key keys/signing.pem
 node src/cli.cjs verify release --guard --public-key keys/verify.pem
 node --no-lazy --no-flush-bytecode release/index.cjs
 ```
 
 Open the URL printed by the server. The expected result is `{"percent":20}`. Build separately for every target runtime. Keep the signing key and any verification material you trust outside the release.
 
-The standard Node build emits `module.v8` and a CommonJS loader. Adding `--guard` (or `guard: true` in the build API) embeds the offline monitor and public key in `index.cjs`. The loader checks the signed inventory at startup, watches its directory and starts a worker that rechecks the entire package every second. It covers the cache, loader, package metadata, manifest, signature and optional third-party notice. A mismatch or monitor failure exits the process with status 78, including when another application imports the package. Keep writes and logs outside the release.
+The standard Node build emits `module.v8` and a CommonJS loader. The default build embeds the offline monitor and public key in `index.cjs`. The loader checks the signed inventory at startup, watches its directory and starts a worker that rechecks the entire package every second. It covers the cache, loader, package metadata, manifest, signature and optional third-party notice. A mismatch or monitor failure exits the process with status 78, including when another application imports the package. Keep writes and logs outside the release.
 
-The signed manifest records `"integrity": "continuous"`. Pass `--guard` to the standard `verify` or `run` command to require this declaration. This option rejects ordinary bytecode, portable builds and outcomes-only libraries. A trusted external key and release pin still matter. Code running under an administrator's control can be replaced. A temporary change restored before observation may go undetected.
+To opt out for a file build, use `--no-guard` or `guard: false`. This keeps only the startup checksum. The default signed manifest records `"integrity": "continuous"`. Pass `--guard` to the standard `verify` or `run` command to require this declaration. This option also accepts [guarded project builds](backend.md) and rejects startup-only bytecode, portable builds and outcomes-only libraries. A trusted external key and release pin still matter. Code running under an administrator's control can be replaced. A temporary change restored before observation may go undetected.
 
 ## Guard a CommonJS directory
 

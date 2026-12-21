@@ -1,16 +1,30 @@
-# Obv-Spar X
+# Compile a Node backend
 
-This local prototype compiles a staged Node backend into an offline CommonJS application. The Rust CLI owns the module graph, constant folding, deployment settings, native code generation, decision tables and latency budget. A Node helper uses Acorn to parse JavaScript and esbuild to transpile TypeScript and print the remaining JavaScript. The plain build command never executes application modules. Adaptive profiling runs trusted modules on the build host.
+Obv-Spar 0.9.0 runs X inside `obv-spar build`. The npm package includes the Rust optimizer compiled to WebAssembly. Ordinary builds work offline with Node 22 or 24. Native add-on generation additionally needs rustc and a linker on the build host.
 
-Use Node 22, Rust 1.89 and a platform linker. Install the parent project's Node dependencies with `npm ci`. The first Rust build needs the crates in `Cargo.lock`. Vendor or cache those before an offline CI build. Native addons are built for the host. The client only needs a matching Node environment, production dependencies and the application's own services.
+## One command for files and directories
 
-## Build a small app
-
-From the repository's `x` directory, run this in a fresh working directory inside the checkout.
+Pass a file for a signed V8 package. Pass a staged directory for a signed CommonJS tree with optional assets, native add-ons and external dependencies. Both have continuous checks by default.
 
 ```sh
-cargo build --release --locked
-cargo test --offline --locked
+mkdir source
+echo 'export const seconds = 15 * 60' > source/time.ts
+echo 'console.log(require("./time.ts").seconds)' > source/server.ts
+npx obv-spar keygen keys
+npx obv-spar build source --out release --key keys/signing.pem > report.json
+npx obv-spar verify release --public-key keys/verify.pem --guard
+npx obv-spar run release --public-key keys/verify.pem
+```
+
+Expect 900. On the client run `node release/guard.cjs server.js`. Keep keys, settings and the private report in CI. The JS API uses `build({entry, out, privateKey, entries, config, probes, dependencies, onReport})`. The CLI prints the private analysis under `report`.
+
+The compiler infers a single source file or a unique top-level index, server or main module. Otherwise repeat `--entry` for each executable. Paths are relative to the input directory. The first is the default. Select another with `run --entry worker.js`. A top-level CommonJS package.json ships automatically unless you supply an explicit asset list. Stage only files intended for clients. Pass `--dependencies` to include a production node_modules directory in integrity checks.
+
+## Select functions for optimization
+
+In another fresh directory with your keys available, try the following. This example uses a native add-on.
+
+```sh
 mkdir source
 cat > source/api.ts <<'TS'
 export function split(gross: number, rate: number) {
@@ -33,11 +47,11 @@ cat > settings.json <<'JSON'
   "outcomes": {"api.js": ["status"]}
 }
 JSON
-target/release/obv-spar-x build settings.json source delivery private-report.json
-node -p "require('./delivery/api').split(119,19)"
+npx obv-spar build source --config settings.json --out delivery --key keys/signing.pem > private-report.json
+node -p "require('./delivery/app/api').split(119,19)"
 ```
 
-Run the CLI from a checkout with its `bridge.cjs` file in place. Keep the report private. Package only the delivery and the dependencies required on the target. The existing Obv-Spar `seal` and `verify` commands can sign and check the tree separately. Benchmark native candidates before selecting them. Marshaling arguments and creating objects across Node-API can cost much more than a short arithmetic function.
+Benchmark native candidates before selecting them. Marshaling arguments and creating objects across Node-API can cost much more than a short arithmetic function.
 
 ## Declaring the delivery
 
@@ -52,13 +66,13 @@ Run the CLI from a checkout with its `bridge.cjs` file in place. Keep the report
 
 ## Compare performance
 
-Run `target/release/obv-spar-x compare samples.json 2`. Supply `samples.original` and `samples.compiled` arrays with equal numbers of observations, at least three per build. Each observation needs positive `rps`, `p50` and `p95` values from the same workload. The CLI reports the change in medians and exits with status 2 if throughput falls or p95 rises beyond the requested percentage. Status 1 indicates an input or build error. Check round variability before inferring steady-state performance.
+Run `npx obv-spar compare samples.json --budget 2`. Supply `samples.original` and `samples.compiled` arrays with equal numbers of observations, at least three per build. Each observation needs positive `rps`, `p50` and `p95` values from the same workload. The CLI reports the change in medians and exits with status 2 if throughput falls or p95 rises beyond the requested percentage. Status 1 indicates an input or build error. Check round variability before inferring steady-state performance.
 
 The [compiler license](../LICENSE) and [additional permission for applications](../ADDITIONAL-PERMISSION.md) apply.
 
 ## Adaptive builds
 
-The `adapt` command benchmarks eligible modules during CI. Run it with trusted application code in a disposable build environment with synthetic inputs and no production credentials. Profiling executes top-level initialization and the named exports. Use only synchronous, deterministic, side-effect-free functions with JSON inputs. The profiler rejects async results and observable input mutations.
+The `--probes` option benchmarks eligible modules during CI. Run it with trusted application code in a disposable build environment with synthetic inputs and no production credentials. Profiling executes top-level initialization and the named exports. Use only synchronous, deterministic, side-effect-free functions with JSON inputs. The profiler rejects async results and observable input mutations.
 
 For the small application above, save the following as `probes.json`.
 
@@ -70,11 +84,24 @@ For the small application above, save the following as `probes.json`.
 ```
 
 ```sh
-target/release/obv-spar-x adapt settings.json source tuned tuning-report.json probes.json
+npx obv-spar build source --config settings.json --probes probes.json --out tuned --key keys/signing.pem > tuning-report.json
 ```
 
 Supply at least one probe for every module in `native`, `outcomes`, `dice` and `allow_name_changes`. Exercise every relevant function and boundary. The JavaScript reference uses the same compiler front end, flags and graph settings with those optional transformations disabled. The compiler checks each case against this reference and refuses mismatches. This does not replace testing against the original application.
 
 The profiler warms each implementation and alternates their order across 15 measured rounds. Rust compares paired timing ratios. A module keeps its candidate only if each probe's median ratio is at most one. A losing candidate falls back to compiled JS, then the combination is measured again. All optional changes in one module are selected together. The final build is generated afresh so rejected binaries and profiling data stay out of the client directory. Measurements in the report include raw nanoseconds per call. Timings can vary by machine, load and fixture selection.
 
-Run end-to-end comparisons with the [guarded delivery](../docs/guard.md) on a representative host. Use `obv-spar-x compare http.json 0` for a zero-regression budget on median throughput and p95 latency. Measure cold start separately. The adaptive pass can improve a function while the complete server slows down.
+Run end-to-end comparisons with the [guarded delivery](../docs/guard.md) on a representative host. Use `npx obv-spar compare http.json --budget 0` for a zero-regression budget on median throughput and p95 latency. Measure cold start separately. The adaptive pass can improve a function while the complete server slows down.
+
+## Build the compiler from source
+
+Prepare Rust, Cargo and the locked dependencies on the build machine once. This project was tested with Rust 1.89.
+
+```sh
+npm ci
+rustup target add wasm32-unknown-unknown
+cargo fetch --locked --manifest-path rust/Cargo.toml
+npm run build:compiler
+```
+
+The build uses the Cargo cache offline. Rebuild after modifying Rust sources. `npm pack` rebuilds and includes the WebAssembly optimizer. The client release contains no compiler.

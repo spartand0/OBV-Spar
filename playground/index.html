@@ -233,7 +233,7 @@
             Unzip the output and open its folder. This build requires
             <b id="runTarget"></b> with compatible V8 settings. For other
             targets, rebuild from the input with
-            <code>obv-spar build --guard</code>.
+            <code>obv-spar build src/server.ts --out release --key keys/signing.pem</code>.
           </p>
           <pre><code id="runCommand"></code></pre>
           <p>
@@ -340,7 +340,7 @@
         <details>
           <summary>What about a larger backend?</summary>
           <p>
-            In a separate trial, the Obv-Spar X adaptive compiler and guard ran
+            In a separate trial, Obv-Spar with adaptive optimization and live checks ran
             on a 1,339-module backend. It verified 31,823 files at startup.
             Median throughput rose from 2,784 to 3,726 requests per second,
             while startup rose from 2.91 to 3.84 seconds.

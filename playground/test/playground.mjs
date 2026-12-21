@@ -151,6 +151,13 @@ async function checkCheckout(side) {
       { guard: true },
     )
     assert.equal(meta.mode, 'bytecode')
+    assert.equal(meta.compiler, 'X')
+    assert.equal(
+      meta.version,
+      JSON.parse(
+        readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
+      ).version,
+    )
     assert.equal(meta.integrity, 'continuous')
     assert.deepEqual(Object.keys(meta.files).sort(), [
       'index.cjs',

@@ -16,7 +16,6 @@ export async function checkoutBytecode() {
       entry: fileURLToPath(new URL('./src/server.ts', import.meta.url)),
       out,
       customer: 'checkout-demo',
-      guard: true,
       privateKey: privateKey.export({ type: 'pkcs8', format: 'pem' }),
     })
     const manifest = compiler.verify(out, publicKey, { guard: true })

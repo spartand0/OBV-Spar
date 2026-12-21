@@ -6,6 +6,7 @@ keys/
 .DS_Store
 .scratch/
 rust/target/
+rust/backend.wasm
 
 reports/
 .env
@@ -20,3 +21,6 @@ coverage/
 private/
 client/
 receipt.json
+
+# Local artifacts from pre-0.9 builds
+x/target/

@@ -6,7 +6,7 @@ sandbox=$(mktemp -d)
 trap 'node -e "require(\"node:fs\").rmSync(process.argv[1],{recursive:true,force:true})" "$sandbox"' EXIT
 archive=$(npm pack --silent --pack-destination "$sandbox")
 cd "$sandbox"
-tar -tzf "$archive" | grep -Ev '^package/(src/[^/]+|rust/[^/]+|examples/.+|ci/release.sh|ci/README.md|POLICY.md|README.md|package.json|ADDITIONAL-PERMISSION.md|docs/[^/]+|LICENSE)$' && exit 1
+tar -tzf "$archive" | grep -Ev '^package/(src/[^/]+|rust/[^/]+|rust/backend/[^/]+|examples/.+|ci/release.sh|ci/README.md|POLICY.md|README.md|package.json|ADDITIONAL-PERMISSION.md|docs/[^/]+|LICENSE)$' && exit 1
 if [ "${OBV_PACK_ONLINE:-0}" = 1 ]; then
   npm install --no-audit --no-fund "./$archive"
 else
@@ -29,9 +29,17 @@ printf '\n' >>guarded/app/lib.js
 status=0
 node guarded/app/main.js || status=$?
 test "$status" = 78
-"$cli" build app/main.js --guard --out monitored --key keys/signing.pem >/dev/null
+test -s node_modules/obv-spar/rust/backend.wasm
+test ! -d node_modules/obv-spar/x
+"$cli" build app --entry main.js --out project --key keys/signing.pem > project.json
+"$cli" verify project --guard --public-key keys/verify.pem
+test "$("$cli" run project --public-key keys/verify.pem)" = guarded
+node -e 'const a=require("node:assert/strict"), m=require("./project/manifest.json"); a.equal(m.version,require("./node_modules/obv-spar/package.json").version);a.equal(m.compiler,"X");a.equal(require("./project.json").report.edges,1)'
+"$cli" build app/main.js --out monitored --key keys/signing.pem >/dev/null
 "$cli" verify monitored --guard --public-key keys/verify.pem
 test "$("$cli" run monitored --guard --public-key keys/verify.pem)" = guarded
+"$cli" build app/main.js --no-guard --out startup --key keys/signing.pem >/dev/null
+node -e 'require("node:assert/strict").equal(require("./startup/manifest.json").integrity,undefined)'
 "$cli" build starter/index.ts --policy starter/policy.json --mode portable --key keys/signing.pem --out starter-client > starter.json
 "$cli" verify starter-client --public-key keys/verify.pem
 node -e 'require("node:assert/strict").deepEqual(require("./starter-client").quote(6),{cents:150})'

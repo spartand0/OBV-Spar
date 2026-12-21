@@ -73,9 +73,46 @@ export interface Assessment {
     }>
   >
 }
+export interface CompilerReport {
+  customer: string
+  inputs: number
+  outputs: number
+  edges: number
+  dependencies: Record<string, string[]>
+  external: string[]
+  unresolved: string[]
+  dynamic: Record<string, number>
+  constant_folds: Record<string, number>
+  specializations: Record<string, number>
+  native: string[]
+  outcomes: Record<string, number>
+  pruned: string[]
+  adaptive?: {
+    selected: string[]
+    fallback: string[]
+    rounds: Array<
+      Array<{
+        module: string
+        export: string
+        matches: number
+        baselineNs: number[]
+        candidateNs: number[]
+        won?: boolean
+      }>
+    >
+  }
+}
 export interface BuildOptions extends OutputOptions {
+  /** Private X report, never included in the release. Throw to reject the build. */
+  onReport?: (report: CompilerReport) => void | Promise<void>
+  /** Staged backend options. Entry paths are relative to the input directory. */
+  entries?: string[]
+  config?: string
+  dependencies?: string
+  /** Trusted input fixtures. Enables profiling that runs code on the build host. */
+  probes?: string
   mode?: 'portable' | 'bytecode'
-  /** Monitor the signed bytecode directory. A mismatch stops the host process. */
+  /** Defaults to true for bytecode. Staged directories always use continuous checks. */
   guard?: boolean
   platform?: 'node' | 'browser'
   format?: 'cjs' | 'esm'
@@ -109,9 +146,12 @@ export interface Manifest {
     arch: string
     tag: number
   } | null
-  mode: 'portable' | 'bytecode' | 'tree'
+  compiler?: 'X'
+  mode: 'portable' | 'bytecode' | 'tree' | 'guard'
+  entries?: string[]
+  modules?: number
   integrity?: 'continuous'
-  files: Record<string, string>
+  files: Record<string, string | null>
   edition?: 'A' | 'B' | 'C' | 'D'
   outcomesOnly?: true
   isolation?: {
@@ -144,6 +184,23 @@ export function verify(
     guard?: true
   },
 ): Manifest
+export interface Observation {
+  rps: number
+  p50: number
+  p95: number
+}
+export function compare(
+  input: { samples: { original: Observation[]; compiled: Observation[] } },
+  budget?: number,
+): { budget_percent: number; pass: boolean } & Record<
+  keyof Observation,
+  {
+    rounds: number
+    original: number
+    compiled: number
+    change_percent: number
+  }
+>
 export function keygen(dir: string): void
 export function seal(options: OutputOptions): Manifest
 export function guard(

@@ -1,7 +1,7 @@
 {
   "name": "obv-spar",
-  "version": "0.9.0-rc.1",
-  "description": "Offline JavaScript and TypeScript compiler that keeps selected source code off client machines by replacing it with verified results. Includes signed builds and disclosure checks.",
+  "version": "0.9.0",
+  "description": "Compile JavaScript and TypeScript into signed offline Node.js releases with continuous integrity checks and adaptive backend optimization.",
   "license": "AGPL-3.0-only",
   "engines": {
     "node": ">=22"
@@ -13,6 +13,8 @@
   "files": [
     "rust/*.rs",
     "rust/Cargo.*",
+    "rust/backend",
+    "rust/backend.wasm",
     "src",
     "examples",
     "README.md",
@@ -33,7 +35,9 @@
     "doctor": "node src/cli.cjs doctor",
     "test:package": "sh test/pack.sh",
     "test:rust": "cargo test --offline --locked --manifest-path rust/Cargo.toml",
-    "demo:counterfactuals": "node examples/counterfactual/demo.cjs"
+    "demo:counterfactuals": "node examples/counterfactual/demo.cjs",
+    "build:compiler": "node src/core.cjs",
+    "prepack": "npm run build:compiler"
   },
   "dependencies": {
     "acorn": "8.19.2",
