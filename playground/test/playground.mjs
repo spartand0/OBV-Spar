@@ -1,4 +1,6 @@
 import { chromium } from 'playwright'
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
 import { createServer } from 'node:http'
 import {
   readFileSync,
@@ -110,152 +112,160 @@ const edit = async (id, code) => {
   const loc = find(id).locator('.cm-content')
   await loc.fill(code)
 }
+async function checkCheckout(side) {
+  const dir = join(scratch, side)
+  const args =
+    side === 'input'
+      ? ['--experimental-strip-types', 'src/server.ts']
+      : [...compiler.flags, 'release/index.cjs']
+  const saved = page.waitForEvent('download')
+  await find(side).locator('.grab').click()
+  const files = unzipSync(readFileSync(await (await saved).path()))
+  const visibleFiles = await find(side)
+    .locator('.tree button')
+    .evaluateAll((buttons) => buttons.map((button) => button.title))
+  assert.deepEqual(visibleFiles.sort(), Object.keys(files).sort())
+  for (const [name, data] of Object.entries(files)) {
+    assert(!name.includes('..') && !name.startsWith('/'))
+    mkdirSync(join(dir, name, '..'), { recursive: true })
+    writeFileSync(join(dir, name), data)
+  }
+  if (side === 'output') {
+    assert(!Object.keys(files).some((name) => name.endsWith('.ts')))
+    await click('run')
+    assert.equal(
+      await find('runCommand').textContent(),
+      ['node', ...args].join(' '),
+    )
+    const fromDialog = page.waitForEvent('download')
+    await click('getRelease')
+    assert.deepEqual(
+      unzipSync(readFileSync(await (await fromDialog).path())),
+      files,
+    )
+    await page.keyboard.press('Escape')
+
+    const meta = compiler.verify(
+      join(dir, 'release'),
+      Buffer.from(files['verify.pem']),
+      { guard: true },
+    )
+    assert.equal(meta.mode, 'bytecode')
+    assert.equal(meta.integrity, 'continuous')
+    assert.deepEqual(Object.keys(meta.files).sort(), [
+      'index.cjs',
+      'module.v8',
+      'package.json',
+    ])
+    assert((await find('buildLabel').textContent()).includes(meta.runtime.node))
+    const hex = await find('output')
+      .locator('.hexRow:not(:first-child) span:nth-child(2)')
+      .allTextContents()
+    assert.deepEqual(
+      Buffer.from(hex.join('').replace(/\s/g, ''), 'hex'),
+      Buffer.from(files['release/module.v8']),
+    )
+    assert.equal(
+      await find('fileSize').textContent(),
+      files['release/module.v8'].length.toLocaleString('en-US') + ' bytes',
+    )
+  }
+  // A deployed site's V8 cache targets its build host. Only run local fixtures.
+  if (process.env.PLAY_URL) return
+  const server = spawn(process.execPath, args, {
+    cwd: dir,
+    env: { ...process.env, PORT: '0' },
+    timeout: 15000,
+  })
+  const closed = once(server, 'close')
+  try {
+    const url = await Promise.race([
+      once(server.stdout, 'data').then(
+        ([buf]) => new URL(buf.toString().trim()),
+      ),
+      closed.then(() => {
+        throw Error('Sample failed to launch')
+      }),
+    ])
+    for (const [members, coupons, percent] of [
+      [0, 0, 0],
+      [1, 0, 15],
+      [0, 1, 10],
+      [1, 1, 20],
+      [3, 1, 20],
+    ]) {
+      url.search = new URLSearchParams({ members, coupons })
+      assert.deepEqual(await (await fetch(url)).json(), { percent })
+    }
+    url.search = '?coupons=-1'
+    assert.equal((await fetch(url)).status, 400)
+    if (side === 'output') {
+      const payload = files['release/module.v8'].slice()
+      payload[0] ^= 1
+      writeFileSync(join(dir, 'release/module.v8'), payload)
+      assert.equal(
+        (await closed)[0],
+        78,
+        'running download must reject a changed cache',
+      )
+    }
+  } finally {
+    server.kill()
+    await closed
+  }
+}
 try {
   await page.goto(dest)
-  await page.waitForFunction(
-    () => document.querySelector('#status')?.classList.contains('ok'),
-    null,
-    { timeout: 45000 },
-  )
-  await page.evaluate(() => document.fonts.ready)
-  await wait('amount', '$60')
-  await wait('status', 'All 20 prices match')
-  const key = (name) => page.locator('[data-key="' + name + '"]')
-  const padKey = async (name) => {
-    await key(name).hover({ force: true })
-    await key(name).click()
-  }
-  await page.waitForFunction(
-    () => document.querySelector('.device').getAnimations().length > 0,
-  )
-  await padKey('8')
-  await wait('readout', '$84')
-  await wait('amount', '$84')
-  assert.equal(await find('seats').inputValue(), '8')
-  await padKey('print')
-  await page.waitForFunction(
-    () => {
-      const transform = getComputedStyle(
-        document.querySelector('#ticket'),
-      ).transform
-      return transform !== 'none' && new DOMMatrix(transform).m42 > 20
-    },
-    null,
-    { timeout: 3500 },
-  )
-  await click('motion')
+  await wait('integrity', 'Signature and file hashes match')
+  await wait('output', 'Guarded V8')
   assert.equal(
-    await find('motion').getAttribute('aria-label'),
-    'Play calculator animation',
+    await find('output').locator('.filebar strong').textContent(),
+    'module.v8',
   )
-  const artAnimations = () =>
-    page
-      .locator('.machine')
-      .evaluate((el) => el.getAnimations({ subtree: true }).length)
-  assert.equal(await artAnimations(), 0)
-  await padKey('20')
-  await padKey('+')
-  await wait('readout', '$192')
-  await padKey('−')
-  await wait('paperSeats', '19 SEATS')
-  await key('8').press('ArrowDown')
-  await page.keyboard.press('Enter')
-  await wait('paperSeats', '5 SEATS')
-  await wait('amount', '$48')
-  await padKey('C')
-  await wait('amount', '$60')
-  await click('motion')
-  await page.waitForFunction(
-    () => document.querySelector('.device').getAnimations().length > 0,
+  await click('tamper')
+  await wait('integrity', 'Hash mismatch')
+  await click('tamper')
+  await wait('integrity', 'Signature and file hashes match')
+  await checkCheckout('input')
+  await checkCheckout('output')
+  await find('output').getByRole('button', { name: 'index.cjs' }).click()
+  await find('input').getByRole('button', { name: 'server.ts' }).click()
+  assert.equal(
+    await find('output').locator('.filebar strong').textContent(),
+    'module.v8',
   )
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.waitForFunction(() =>
-    document.querySelector('.illustration').classList.contains('still'),
-  )
-  assert.equal(await artAnimations(), 0)
-  await padKey('7')
-  await wait('amount', '$72')
-  assert.equal(await artAnimations(), 0)
-  await padKey('C')
-  await page.mouse.move(0, 0)
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.waitForFunction(
-    () => document.querySelector('.device').getAnimations().length > 0,
-  )
-  console.log(
-    'Verified moving paper, keypad, shared slider, pause, keyboard and reduced motion',
-  )
-  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
-  if (process.env.SNAP) {
-    await page.setViewportSize({ width: 1440, height: 1055 })
-    await page.screenshot({
-      path: '../.scratch/pricing.png',
-      animations: 'disabled',
-    })
-  }
-  for (const width of [1280, 926, 768, 640, 390, 360, 320]) {
-    await page.setViewportSize({ width, height: 850 })
+  await find('metrics').getByText('Startup time').click()
+  await wait('measure', 'API was ready')
+  for (const width of [
+    1440, 1281, 1191, 1121, 1024, 991, 925, 826, 768, 621, 390, 360, 320,
+  ]) {
+    await page.setViewportSize({ width, height: 840 })
     assert(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
-      'Pricing page overflow at ' + width,
+      'Home overflow at ' + width,
     )
-    if (width === 390) {
+    assert(
       await page.evaluate(() =>
-        window.scrollTo({ top: 0, behavior: 'instant' }),
-      )
-      const hit = await key('10').boundingBox()
-      await page.touchscreen.tap(hit.x + hit.width / 2, hit.y + hit.height / 2)
-      await wait('amount', '$96')
-      const clear = await key('C').boundingBox()
-      await page.touchscreen.tap(
-        clear.x + clear.width / 2,
-        clear.y + clear.height / 2,
-      )
-      await wait('paperSeats', '6 SEATS')
-      await page.mouse.move(0, 0)
-    }
-    if (width === 390 || width === 768) await snap('pricing' + width)
+        ['#output .head', '#output pre', '#output .filebar'].every(
+          (selector) => {
+            const item = document.querySelector(selector)
+            return item.scrollWidth <= item.clientWidth
+          },
+        ),
+      ),
+      'Bytecode preview overflow at ' + width,
+    )
   }
+  await click('menu')
+  await page.keyboard.press('Escape')
+  assert.equal(await find('links').isVisible(), false)
   await page.setViewportSize({ width: 1440, height: 900 })
-  await find('seats').fill('5')
-  await wait('amount', '$48')
-  await wait('paperSeats', '5 SEATS')
-  await wait('readout', '$48')
-  await find('seats').fill('4')
-  await wait('amount', '$48')
-  await click('inspect')
-  await wait('clientCode', 'quote')
-  assert.doesNotMatch(
-    await find('clientCode').textContent(),
-    /const rate|seats - free|Math.floor/,
-  )
-  const download = page.waitForEvent('download')
-  await click('save')
-  const moduleFile = join(scratch, 'index.mjs')
-  await (await download).saveAs(moduleFile)
-  assert.equal(
-    readFileSync(moduleFile, 'utf8'),
-    await find('clientCode').textContent(),
-  )
-  const { quote } = await import(pathToFileURL(moduleFile).href)
-  for (let n = 1; n <= 20; n++)
-    assert.equal(quote(n), (n - Math.floor(n / 5)) * 12)
-  for (const n of [0, 2.5, 21]) assert.throws(() => quote(n), RangeError)
-  await click('dismiss')
-  await edit('rule', 'export const quote = (seats:number) => seats * 17')
-  await wait('amount', '$68')
-  await wait('paperPrice', '$68')
-  await edit('rule', 'export const quote = () =>')
-  await wait('status', 'Line')
-  assert.equal(await find('inspect').isEnabled(), false)
-  await click('restore')
-  await wait('amount', '$60')
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true))
-  await page.locator('.editorLink').click()
+  await page.locator('.hero .primary').click()
   console.log(
-    'Verified the pricing example, downloaded JS, all 20 calls, edits, error recovery and responsive layout',
+    'Verified V8 bytes, signed ZIP, integrity checks, navigation and benchmarks',
   )
   await result()
   await wait('client', '150')
@@ -490,9 +500,7 @@ try {
   await result()
   await wait('client', '1275')
   await click('navPlay')
-  await wait('amount', '$60')
-  await find('seats').fill('20')
-  await wait('amount', '$192')
+  await wait('integrity', 'Signature and file hashes match')
   assert.deepEqual(logs, [])
   console.log(
     'Passed seven viewport widths, motion controls, focus mode, minify, theme toggle, guide and offline reload',

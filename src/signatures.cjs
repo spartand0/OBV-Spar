@@ -54,8 +54,9 @@ function verify(dir, publicKey, expected = {}) {
     typeof expected !== 'object' ||
     Array.isArray(expected) ||
     (expected.outcomesOnly !== undefined && expected.outcomesOnly !== true) ||
+    (expected.guard !== undefined && expected.guard !== true) ||
     Object.keys(expected).some(
-      (k) => !['pin', 'customer', 'outcomesOnly'].includes(k),
+      (k) => !['pin', 'customer', 'outcomesOnly', 'guard'].includes(k),
     )
   )
     throw Error('Invalid verification expectations')
@@ -74,6 +75,14 @@ function verify(dir, publicKey, expected = {}) {
   )
     throw new Error('Release signature verification failed')
   const meta = JSON.parse(bytes)
+  if (
+    expected.guard &&
+    (meta.mode !== 'bytecode' ||
+      meta.integrity !== 'continuous' ||
+      !meta.files?.['module.v8'] ||
+      !meta.files?.['index.cjs'])
+  )
+    throw Error('Expected signed bytecode with continuous integrity checks')
   if (expected.outcomesOnly) {
     const entry = meta.moduleFormat === 'esm' ? 'index.mjs' : 'index.cjs'
     if (

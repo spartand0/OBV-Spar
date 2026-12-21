@@ -221,6 +221,7 @@ async function build({
   privateKey,
   outcomesOnly = false,
   mode = outcomesOnly ? 'portable' : 'bytecode',
+  guard = false,
   platform = 'node',
   format = platform === 'browser' ? 'esm' : 'cjs',
   keepNames = false,
@@ -236,6 +237,9 @@ async function build({
 }) {
   if (typeof outcomesOnly !== 'boolean')
     throw Error('outcomesOnly must be boolean')
+  if (typeof guard !== 'boolean') throw Error('guard must be boolean')
+  if (guard && mode !== 'bytecode')
+    throw Error('Continuous guard requires a Node bytecode build')
   if (outcomesOnly) {
     if (!policyFile || mode !== 'portable')
       throw Error('Outcomes only requires a policy and portable mode')
@@ -341,9 +345,19 @@ async function build({
         sha256: digest(fs.readFileSync(payload)),
       }
       const loader = fs.readFileSync(path.join(__dirname, 'loader.cjs'), 'utf8')
+      const parts = loader.split(/^\/\/ LIVE_GUARD\r?\n/m)
+      if (parts.length !== 2) throw Error('Missing guard insertion point')
+      let monitor = ''
+      if (guard) {
+        const pub = require('node:crypto')
+          .createPublicKey(privateKey)
+          .export({ type: 'spki', format: 'pem' })
+        monitor =
+          require('./guard-runtime.cjs').monitorSource(pub, 'bytecode') + '\n'
+      }
       write(
         'index.cjs',
-        loader.replace('TARGET_METADATA', JSON.stringify(header)),
+        parts.join(monitor).replace('TARGET_METADATA', JSON.stringify(header)),
       )
       // Check actual loadability in a different process without invoking the module.
       const test = spawnSync(
@@ -383,6 +397,26 @@ async function build({
       const bytes = fs.readFileSync(path.join(stage, file))
       scan(bytes, policy)
     }
+    const manifest = {
+      format: 1,
+      product: 'Obv-Spar',
+      version: require('../package.json').version,
+      customer,
+      mode,
+      integrity: guard ? 'continuous' : undefined,
+      runtime,
+      platform,
+      moduleFormat: format,
+      measurement: undefined,
+      elimination: elim.summary,
+      edition,
+      isolation: policy?.stats,
+      outcomesOnly: outcomesOnly || undefined,
+    }
+    // Probes must exercise the guarded loader with a valid signature. Only
+    // publish the final manifest, after the measured results are available.
+    const trial = guard && (gate || policy?.disclosure)
+    if (trial) sign(stage, manifest, privateKey)
     const before = fs
       .readdirSync(stage)
       .map((f) => [f, digest(fs.readFileSync(path.join(stage, f)))])
@@ -408,25 +442,11 @@ async function build({
         before,
         'Gate modified staged files',
       )
-    const metadata = sign(
-      stage,
-      {
-        format: 1,
-        product: 'Obv-Spar',
-        version: require('../package.json').version,
-        customer,
-        mode,
-        runtime,
-        platform,
-        moduleFormat: format,
-        measurement,
-        elimination: elim.summary,
-        edition,
-        isolation: policy?.stats,
-        outcomesOnly: outcomesOnly || undefined,
-      },
-      privateKey,
-    )
+    if (trial) {
+      fs.unlinkSync(path.join(stage, 'signature.bin'))
+      fs.unlinkSync(path.join(stage, 'manifest.json'))
+    }
+    const metadata = sign(stage, { ...manifest, measurement }, privateKey)
     scan(fs.readFileSync(path.join(stage, 'manifest.json')), policy)
     if (fs.existsSync(dest)) throw new Error('Destination already exists')
     if ((edition || policy?.counterfactuals.length) && onAssessment) {
@@ -457,6 +477,7 @@ async function build({
   }
 }
 module.exports = {
+  ...require('./guard.cjs'),
   build,
   verify,
   keygen,

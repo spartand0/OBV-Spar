@@ -26,6 +26,7 @@
   "scripts": {
     "test": "node --test test/*.test.cjs",
     "bench": "node test/benchmark.cjs",
+    "bench:bytecode": "node test/bench-bytecode.cjs",
     "bench:policy": "node test/bench-private.cjs",
     "quick": "node --no-lazy --no-flush-bytecode --no-addons test/quick.cjs",
     "demo": "node src/cli.cjs demo",

@@ -69,6 +69,7 @@ test(
       OBV_ENTRY: path.join(base, 'examples/device/client.ts'),
       OBV_POLICY: path.join(base, 'examples/device/policy.json'),
       OBV_CUSTOMER: options.customer,
+      OBV_GUARD: '1',
       OBV_TARGET: target,
       OBV_VERIFY_FILE: p('k/verify.pem'),
       OBV_SIGNING_FILE: p('k/signing.pem'),
@@ -81,6 +82,7 @@ test(
         encoding: 'utf8',
       })
     assert.notEqual(run({ OBV_TARGET: 'wrong' }).status, 0)
+    assert.notEqual(run({ OBV_GUARD: 'maybe' }).status, 0)
     keygen(p('other'))
     assert.notEqual(run({ OBV_VERIFY_FILE: p('other/verify.pem') }).status, 0)
     assert(!fs.existsSync(env.OBV_OUT))
@@ -100,6 +102,7 @@ test(
     fs.mkdirSync(client)
     execFileSync('tar', ['-xzf', env.OBV_OUT, '-C', client])
     const meta = verify(client, publicKey, {
+      guard: true,
       pin: receipt.pin,
       customer: options.customer,
     })

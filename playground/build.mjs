@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { build, transform } from 'esbuild'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { checkoutBytecode } from './example/bytecode.mjs'
 process.chdir(fileURLToPath(new URL('.', import.meta.url)))
 const out = 'dist/'
 fs.rmSync(out, { recursive: true, force: true })
@@ -22,7 +23,7 @@ execFileSync('rustc', [
   out + 'compiler.wasm',
 ])
 fs.copyFileSync('node_modules/esbuild-wasm/esbuild.wasm', out + 'esbuild.wasm')
-const fonts = ['inter', 'jetbrains-mono', 'manrope', 'caveat']
+const fonts = ['inter', 'jetbrains-mono', 'manrope']
 for (const f of fonts)
   fs.copyFileSync(
     'node_modules/@fontsource-variable/' +
@@ -52,6 +53,13 @@ fs.writeFileSync(
     })
   ).code,
 )
+const sample = await checkoutBytecode()
+sample.input = Object.fromEntries(
+  ['src/discount.ts', 'src/server.ts', 'src/package.json'].map((f) => [
+    f,
+    fs.readFileSync('example/' + f, 'utf8'),
+  ]),
+)
 const built = await build({
   entryPoints: ['src/app.js', 'src/home.js', 'src/worker.js'],
   outdir: out,
@@ -63,6 +71,7 @@ const built = await build({
   minify: true,
   legalComments: 'eof',
   define: {
+    __CHECKOUT__: JSON.stringify(sample),
     __NODE_EXAMPLE__: JSON.stringify(
       fs.readFileSync('../src/editions.cjs', 'utf8'),
     ),
@@ -107,7 +116,9 @@ fs.writeFileSync(
   out + 'index.html',
   fs
     .readFileSync('index.html', 'utf8')
-    .replace('<!-- machine -->', () => fs.readFileSync('machine.svg', 'utf8')),
+    .replace('<!-- compiler -->', () =>
+      fs.readFileSync('compiler.svg', 'utf8'),
+    ),
 )
 fs.writeFileSync(out + '.nojekyll', '')
 const assets = fs.readdirSync(out).filter((x) => !x.startsWith('.'))

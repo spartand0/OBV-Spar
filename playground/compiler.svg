@@ -1,0 +1,146 @@
+<svg class="workstation" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 470" fill="none" role="img" aria-labelledby="work-title">
+<title id="work-title">JavaScript and TypeScript files going into a purple Obv-Spar computer that ships a sealed package</title>
+<defs>
+  <linearGradient id="shell" x1=".2" x2=".75" y2="1"><stop stop-color="#d6ccff"/><stop offset=".49" stop-color="#b39afc"/><stop offset="1" stop-color="#8a6cf0"/></linearGradient>
+  <linearGradient id="rim" x2=".12" y2="1"><stop stop-color="#e3dbff"/><stop offset="1" stop-color="#ac92ff"/></linearGradient>
+  <linearGradient id="side" x2=".52" y2=".88"><stop stop-color="#9474ff"/><stop offset="1" stop-color="#5835c2"/></linearGradient>
+  <linearGradient id="tube" x1=".15" y1="0" x2=".84" y2="1"><stop stop-color="#161633"/><stop offset="1" stop-color="#343354"/></linearGradient>
+  <linearGradient id="tape" x2="0" y2="1"><stop stop-color="#ffd35b"/><stop offset="1" stop-color="#f4a532"/></linearGradient>
+  <pattern id="dots" patternUnits="userSpaceOnUse" width="4" height="4"><circle cx="1" cy="1" r=".95" fill="#291c58"/></pattern>
+  <pattern id="lines" patternUnits="userSpaceOnUse" width="6" height="5"><path d="M0 1h6" stroke="#9ae3ff" stroke-width=".8" opacity=".2"/></pattern>
+  <pattern id="floor" patternUnits="userSpaceOnUse" width="11" height="10"><circle cx="1" cy="2" r="1.22" fill="#7360bc" opacity=".44"/></pattern>
+  <radialGradient id="fade"><stop offset=".42" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+  <mask id="halo"><ellipse cx="349" cy="240" rx="340" ry="229" fill="url(#fade)"/></mask>
+  <path id="star" d="M0 -18 4.8 -4.5 17 0 4.8 4.5 0 18 -4.8 4.5 -17 0 -4.8 -4.5Z"/>
+  <path id="file" d="M6 0h46l22 22v66q0 6-6 6H6q-6 0-6-6V6Q0 0 6 0Z"/>
+  <g id="letter">
+    <use href="#file" x="-3" y="3" fill="#b7b3c8"/>
+    <use href="#file" fill="#fffef7"/>
+    <path d="M52 1v16q0 5 5 5h16" fill="#cdc6ee"/>
+    <path d="M15 20h19M15 31h29M15 42h19" stroke-width="3.6"/>
+  </g>
+  <g id="vent"><rect width="6" height="29" rx="3" fill="#392677" stroke-width="1.7"/><path d="M1 27V4q0-2 2-2" stroke="#251d43" stroke-width="2"/></g>
+  <g id="keycap" stroke-width="1.9">
+    <rect y="2" width="16.5" height="16.5" rx="3.5" fill="#726398"/>
+    <rect width="16.5" height="13.3" rx="3.5" fill="currentColor"/>
+    <path d="M2.5 9v-5q0-1.5 1.7-1.5h9" stroke="white" opacity=".8" stroke-width="1.4"/>
+  </g>
+  <g id="keys">
+    <use href="#keycap"/><use href="#keycap" x="19"/><use href="#keycap" x="38"/><use href="#keycap" x="57"/><use href="#keycap" x="76"/><use href="#keycap" x="95"/><use href="#keycap" x="114"/><use href="#keycap" x="133"/><use href="#keycap" x="152"/><use href="#keycap" x="171"/>
+  </g>
+</defs>
+<path fill="url(#floor)" mask="url(#halo)" d="M0 0h680v470H0z"/>
+<g stroke="#211b38" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M55 349q-22 16 23 27l192 65q60 20 140-2l105-35 46 16 88-32q25-11-7-21l-216-80Z" fill="#ddd6f3" stroke="none"/>
+  <path d="M149 344 335 395 486 338 506 400 589 381 396 334Z" fill="#9588be" stroke="none" opacity=".65"/>
+  <!-- Signal from the source files -->
+  <g stroke-width="3.2">
+    <path class="flow" d="M57 228C39 260 92 289 145 254Q173 234 187 235" stroke-dasharray="6 9"/>
+    <path d="m177 226 13 9-12 10"/>
+    <path d="M43 103 30 88m34 6-4-21m-29 52-19-8"/>
+    <path d="M561 221c46-8 78 19 67 61m-9-13 8 16 14-10" stroke-width="4"/>
+  </g>
+  <g class="sheets">
+    <g transform="translate(25 139) rotate(-15)" stroke-width="3.1">
+      <use href="#letter"/>
+      <rect x="11" y="53" width="51" height="31" rx="3" fill="#ffd446" stroke-width="2"/>
+      <text x="38" y="77" font-family="Inter,sans-serif" font-weight="850" font-size="23" text-anchor="middle" fill="#211b38" stroke="none">JS</text>
+    </g>
+    <g transform="translate(102 92) rotate(9)" stroke-width="3.1">
+      <use href="#letter"/>
+      <rect x="11" y="53" width="51" height="31" rx="3" fill="#3975d7" stroke-width="2"/>
+      <text x="37" y="77" font-family="Inter,sans-serif" font-weight="850" font-size="23" text-anchor="middle" fill="white" stroke="none">TS</text>
+    </g>
+  </g>
+  <!-- Rubber feet and the two-piece case -->
+  <path d="M222 294v35q0 11 13 15l189 37q9 2 20-3l65-27q8-3 8-12v-37" fill="#302345"/>
+  <path d="M207 295v25q0 11 10 14l207 41q13 2 24-3l72-30q10-5 10-16v-32Z" fill="#7862cc"/>
+  <path d="m438 347 83-33v24l-81 35Z" fill="#433080"/>
+  <path d="M181 101q2-22 19-30l89-36q12-5 29-2l193 33q21 4 23 26l16 215q1 19-16 26l-85 35q-12 3-21 0l-228-46q-18-4-19-22Z" fill="url(#side)" stroke-width="4.6"/>
+  <path d="m188 81 99-44q15-6 31-3l191 33q13 2 20 13l-94 41Z" fill="#d1bfff" stroke="none"/>
+  <path d="m206 72 87-34q9-4 22-1l191 33" stroke="#f3ebff"/>
+  <path d="M450 284 538 125l10 182q1 18-16 24l-82 34Z" fill="url(#dots)" opacity=".76" stroke="none"/>
+  <path d="M444 131q0-15 13-20l72-29" stroke="#332356" stroke-width="2.7"/>
+  <path d="m463 122 64-28" stroke="#bda6ff" stroke-width="2.8"/>
+  <path d="M456 117q6-6 14-10l7-4 16 246-12 5Z" opacity=".36" fill="#362080" stroke="none"/>
+  <path d="M466 109l16 245m-21-8 87-36" stroke-width="2.3"/>
+  <path d="M181 95q1-23 24-20l215 36q24 4 25 26l14 210q1 26-27 22l-233-47q-21-4-21-26Z" fill="url(#shell)" stroke-width="4.3"/>
+  <path d="M185 222 187 98q1-19 18-16l214 36q17 3 19 20l6 73" stroke="#f1ebff" stroke-width="3"/>
+  <path d="M182 291v8q0 16 21 20l228 45q24 4 23-15l-3-57" stroke="#7054c9" stroke-width="5"/>
+  <path d="M180 280 455 333" stroke-width="2.5"/>
+  <path d="m181 285 273 53" stroke="#e5d9ff" stroke-width="2"/>
+  <g transform="matrix(.91 -.38 .055 1 486 148)">
+    <use href="#vent"/><use href="#vent" x="11"/><use href="#vent" x="22"/><use href="#vent" x="33"/><use href="#vent" x="44"/>
+    <path d="M0 51h46m-45 7h30" stroke-width="2.3" stroke="#432698"/>
+  </g>
+  <g transform="matrix(1 .182 .026 1 196 97)">
+    <rect width="229" height="173" rx="18" fill="#6750a6" stroke-width="3.2"/>
+    <rect x="3" y="5" width="223" height="165" rx="16" fill="#352b55" stroke-width="2.4"/>
+    <path d="M4 154 19 130 206 141 224 155q0 15-15 15H19Q6 170 4 154Z" fill="#d4c9ff" stroke-width="2"/>
+    <path d="M21 15Q115 5 205 15q10 1 10 14 7 57 0 111-2 13-13 15-98 9-179 0-10-2-11-13-6-53 0-113Q12 17 21 15Z" fill="url(#tube)" stroke-width="4"/>
+    <path d="M21 47q-1-19 7-22 63-6 135-4" stroke="#66638e" stroke-width="4"/>
+    <path d="M17 111 96 16l41 1L27 151q-10-2-10-14Z" fill="#cecaff" opacity=".065" stroke="none"/>
+    <path d="M145 156 210 74v29l-40 52Z" fill="#cecaff" opacity=".06" stroke="none"/>
+    <!-- A pixel shield on the CRT -->
+    <g transform="translate(69 30) scale(5.35)" stroke="none" fill="#78f7bc" shape-rendering="crispEdges">
+      <path fill-rule="evenodd" d="M7 0h3v1h3v1h3v1h1v8h-1v3h-2v2h-2v2h-2v1H7v-1H5v-2H3v-2H1v-3H0V3h1V2h3V1h3Z M7 2v1H4v1H2v7h1v2h2v2h2v1h1v1h1v-1h1v-1h2v-2h2v-2h1V4h-2V3h-3V2Z"/>
+      <path class="flash" fill="#b0ffd6" d="M11 6h2v2h-1v1h-1v1h-1v1H9v1H8v1H7v-1H6v-1H5v-1H4V8h2v1h1v1h1V9h1V8h1V7h1Z"/>
+    </g>
+    <g stroke="#7af4c2" stroke-width="2.6"><path d="m33 118 7 5-7 5m12 0h9M166 53h6m-3-3v6M49 61h8m-4-4v8m131 51h6m-3-3v6"/></g>
+    <rect x="14" y="18" width="200" height="134" rx="14" fill="url(#lines)" stroke="none"/>
+    <path class="scan" d="M16 70h195" stroke-width="3" stroke="#c8ffec" opacity="0"/>
+  </g>
+  <g transform="matrix(1 .191 .04 1 200 294)">
+    <rect width="92" height="23" rx="5" fill="url(#rim)" stroke-width="2.2"/>
+    <text x="8" y="17" fill="#27213b" stroke="none" font-family="Inter, sans-serif" font-weight="850" font-size="15" letter-spacing="-.7">Obv-Spar</text>
+    <rect width="78" height="10" x="113" y="6" rx="4" fill="#241f36" stroke-width="2"/>
+    <path d="M116 18h72" stroke="#ddd5ff" stroke-width="2.3"/>
+    <circle cx="208" cy="11" r="6" fill="#82ffac" stroke-width="2.3"/>
+    <circle cx="226" cy="11" r="6" fill="#ffd152" stroke-width="2.3"/>
+  </g>
+  <!-- Wired keyboard -->
+  <path d="M189 300C115 271 74 302 135 340" stroke-width="12"/>
+  <path d="M189 300C115 271 74 302 135 340" stroke-width="5" stroke="#80709f"/>
+  <g transform="matrix(1 .216 -.64 .69 108 316)">
+    <rect y="7" width="239" height="85" rx="12" fill="#473192" stroke-width="4.5"/>
+    <rect width="239" height="80" rx="11" fill="#a992fa" stroke-width="4.1"/>
+    <rect x="8" y="7" width="222" height="67" rx="8" fill="#5c468b" stroke-width="2"/>
+    <g transform="translate(17 9)" color="#fffaf1">
+      <use href="#keys"/><use href="#keycap" x="190" color="#ffca45"/>
+      <use href="#keys" x="8" y="20"/>
+      <use href="#keycap" x="197" y="20" color="#bbabff"/>
+      <use href="#keycap" x="1" y="40" color="#b9a5ff"/><use href="#keycap" x="20" y="40"/>
+      <rect x="40" y="44" width="108" height="15" rx="3.5" fill="#958aab" stroke-width="2"/>
+      <rect x="40" y="40" width="108" height="14" rx="3.5" fill="#fffdf0" stroke-width="2"/>
+      <use href="#keycap" x="152" y="40"/><use href="#keycap" x="171" y="40"/><use href="#keycap" x="190" y="40" color="#ffca45"/>
+    </g>
+  </g>
+  <!-- Outbound signed package -->
+  <g class="parcel">
+    <path d="m431 288 103-33 100 29v102l-96 41-107-35Z" fill="url(#tape)" stroke-width="4.3"/>
+    <path d="m431 288 106 31 97-35-100-29Z" fill="#ffe68f"/>
+    <path d="m537 319 97-35v102l-96 41Z" fill="#ec9638"/>
+    <path d="m538 425 3-25 92-76v61Z" fill="url(#dots)" opacity=".56" stroke="none"/>
+    <path d="m432 292 100 31m9 1 89-33" stroke="#fff4be" stroke-width="2.8"/>
+    <path d="m472 300 98-35 26 8-99 35v34l-7-5-6 2-5-6-7 1Z" fill="#fff4cd" stroke-width="2.4"/>
+    <path d="m498 265 98 33v26l-6-3-5 6-6-1-5 5v-26l-99-33Z" fill="#fff4cd" stroke-width="2.2"/>
+    <g transform="matrix(1 .32 0 1 446 344)" stroke-width="2.3">
+      <rect width="50" height="31" rx="3.5" fill="#fffef6"/>
+      <path d="M7 6v12m4-12v12m5-12v12m7-12v12m4-12v12m7-12v12m4-12v12m5-12v12M7 24h24m6 0h6"/>
+    </g>
+    <g transform="matrix(1 -.39 0 1 565 352)">
+      <path d="M8 1v-8a11 11 0 0 1 22 0v8" stroke-width="8"/>
+      <path d="M8 1v-8a11 11 0 0 1 22 0v8" stroke="#fff8d6" stroke-width="3"/>
+      <rect width="38" height="30" rx="5" fill="#ffdf7b" stroke-width="3.1"/>
+      <circle cx="19" cy="12" r="4.6" fill="#211b38" stroke="none"/><path d="M19 14v6"/>
+    </g>
+  </g>
+  <g stroke-width="3.2">
+    <use href="#star" x="209" y="38" fill="#ffd854"/>
+    <use href="#star" x="614" y="154" fill="#ffd854"/>
+    <use href="#star" x="386" y="419" fill="#bfa9ff"/>
+    <path d="m568 91 24-22m-31 4 6-20m14 56 24-8" stroke-width="5"/>
+    <path d="M57 288v16m-8-8h16m578-90v14m-7-7h14m-258-175V20m-6 6h12" stroke-width="3"/>
+  </g>
+</g>
+</svg>

@@ -1,0 +1,7 @@
+    let mut a=[0.0_f64;N];
+    for i in 0..N {
+        if i>=argc || napi_get_value_double(env,args[i],&mut a[i])!=0 {
+            napi_throw_type_error(env,null_mut(),c"numeric arguments required".as_ptr());
+            return null_mut();
+        }
+    }

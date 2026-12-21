@@ -17,6 +17,8 @@ The result should be 50. Never commit the private key. Keep the verification key
 
 The cache depends on Node, V8, flags, OS, architecture and CPU features. Rebuild and test on each target after runtime changes. A cache rejection stops execution. Use `--mode portable` for a portable library, a custom loader, a test runner or a runtime you cannot pin. Both V8 caches and minified JS can be inspected. For a Node command-line program use `obv-spar run DIR --public-key FILE -- [arguments]`.
 
+For a Node service that should stop when its package changes, add `--guard` to the bytecode build and verification commands. The loader starts a filesystem watch and a background inventory check. Detection terminates the hosting process with status 78. See [guarded deployments](guard.md).
+
 ## Build with a Rust edition
 
 Start with the device example and the keys above. Editions A through D need rustc (tested with 1.89) and a system linker on PATH. The Rust component has no external crates. The application runs without a Rust toolchain.

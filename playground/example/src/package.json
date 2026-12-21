@@ -1,0 +1,6 @@
+{
+  "name": "checkout-api",
+  "private": true,
+  "type": "commonjs",
+  "engines": { "node": ">=22.14" }
+}

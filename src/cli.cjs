@@ -12,18 +12,22 @@ obv-spar init DIR               Create a TypeScript starter in a fresh directory
 obv-spar doctor [--json]        Check Node, esbuild, Rust and tar
 obv-spar --version
 obv-spar keygen KEYS
-obv-spar build ENTRY --out DIR --key KEYS/signing.pem [--mode bytecode|portable]
+obv-spar build ENTRY --out DIR --key KEYS/signing.pem [--mode bytecode|portable] [--guard]
                      [--customer ID] [--policy FILE] [--outcomes-only] [--edition A|B|C|D] [--features features.json] [--exclude FILE ...]
                      [--platform node|browser] [--format cjs|esm] [--keep-names] [--expose NAME ...]
                      [--strip] [--drop-console] [--mangle-props REGEX] [--strip-legal]
                      [--baseline FILE --fixtures FILE --export NAME --max-overhead 5]
 obv-spar archive DIR --out FILE.tgz --public-key FILE --customer ID --target OS-ARCH-NODE [--pin SHA256]
 obv-spar seal DIR --out DIR --key KEYS/signing.pem
-obv-spar verify DIR --public-key KEYS/verify.pem [--customer ID] [--pin SHA256] [--outcomes-only]
-obv-spar run DIR --public-key KEYS/verify.pem [--customer ID] [--pin SHA256] -- [app arguments]
+obv-spar guard DIR --out DIR --key KEYS/signing.pem --entry app.js [--entry worker.js] [--dependencies node_modules]
+obv-spar verify-guard DIR --public-key KEYS/verify.pem [--pin SHA256]
+obv-spar verify DIR --public-key KEYS/verify.pem [--customer ID] [--pin SHA256] [--outcomes-only] [--guard]
+obv-spar run DIR --public-key KEYS/verify.pem [--customer ID] [--pin SHA256] [--guard] -- [app arguments]
 
 Pass --key - to read a signing key from stdin in CI. Policy modules run on the build host.
 Use --outcomes-only with a private function entry and --policy to publish only generated lookups.
+Use build --guard for Node bytecode with live file checks. A mismatch exits the Node process with status 78.
+Use verify --guard or run --guard to require a release built with those checks.
 For B and D workflows select public exports in policy customers or with --expose. Keep build JSON private.
 Use a fresh output directory. Feature names are uppercase boolean keys read as
 OBV_FEATURES.NAME at build time. The run command verifies and launches a CLI app.
@@ -43,6 +47,8 @@ async function main() {
       version: { type: 'boolean', short: 'v' },
       json: { type: 'boolean' },
       expose: { type: 'string', multiple: true },
+      entry: { type: 'string', multiple: true },
+      dependencies: { type: 'string' },
       platform: { type: 'string' },
       target: { type: 'string' },
       format: { type: 'string' },
@@ -58,6 +64,7 @@ async function main() {
       help: { type: 'boolean', short: 'h' },
       out: { type: 'string' },
       mode: { type: 'string' },
+      guard: { type: 'boolean' },
       key: { type: 'string' },
       exclude: { type: 'string', multiple: true },
       customer: { type: 'string' },
@@ -122,6 +129,8 @@ async function main() {
     keygen: [],
     archive: ['out', 'public-key', 'customer', 'target', 'pin'],
     seal: ['out', 'key'],
+    guard: ['out', 'key', 'entry', 'dependencies'],
+    'verify-guard': ['public-key', 'pin'],
     build: [
       'expose',
       'platform',
@@ -138,6 +147,7 @@ async function main() {
       'out',
       'key',
       'mode',
+      'guard',
       'customer',
       'edition',
       'policy',
@@ -145,8 +155,8 @@ async function main() {
       'features',
       'exclude',
     ],
-    verify: ['public-key', 'customer', 'pin', 'outcomes-only'],
-    run: ['public-key', 'customer', 'pin'],
+    verify: ['public-key', 'customer', 'pin', 'outcomes-only', 'guard'],
+    run: ['public-key', 'customer', 'pin', 'guard'],
   }
   if (
     !Object.hasOwn(allowed, cmd) ||
@@ -176,6 +186,24 @@ async function main() {
       publicKey: fs.readFileSync(values['public-key']),
     })
     console.log(JSON.stringify(receipt, null, 2))
+  } else if (cmd === 'guard') {
+    if (!values.key || !values.out) throw Error('Specify --key and --out')
+    const result = require('./guard.cjs').guard({
+      entry: file,
+      entries: values.entry,
+      dependencies: values.dependencies,
+      out: values.out,
+      privateKey: fs.readFileSync(values.key === '-' ? 0 : values.key),
+    })
+    console.log(JSON.stringify(result, null, 2))
+  } else if (cmd === 'verify-guard') {
+    if (!values['public-key']) throw Error('Specify --public-key')
+    const result = require('./guard.cjs').verifyGuarded(
+      file,
+      fs.readFileSync(values['public-key']),
+      { pin: values.pin },
+    )
+    console.log('Verified ' + result.modules + ' guarded modules')
   } else if (cmd === 'seal') {
     if (!values.key || !values.out) throw Error('Specify --key and --out')
     const meta = seal({
@@ -198,6 +226,7 @@ async function main() {
       out: values.out,
       privateKey: fs.readFileSync(values.key === '-' ? 0 : values.key),
       mode: values.mode,
+      guard: values.guard,
       expose: values.expose,
       platform: values.platform,
       format: values.format,
@@ -246,6 +275,7 @@ async function main() {
     if (!values['public-key']) throw new Error('Supply a trusted --public-key')
     const meta = verify(file, fs.readFileSync(values['public-key']), {
       outcomesOnly: values['outcomes-only'],
+      guard: values.guard,
       customer: values.customer,
       pin: values.pin,
     })
@@ -255,6 +285,7 @@ async function main() {
           (meta.customer || 'framework output') +
           ' (' +
           (meta.outcomesOnly ? 'outcomes only' : meta.mode) +
+          (meta.integrity === 'continuous' ? ' + continuous guard' : '') +
           ')',
       )
     if (meta.mode === 'tree' || meta.platform === 'browser')

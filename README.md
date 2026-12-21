@@ -17,25 +17,21 @@
 
 # Obv-Spar
 
-**An offline JavaScript and TypeScript compiler for rules with a finite set of inputs.** Run your private function in CI and give customers a module that returns the verified answers.
+**Compile JavaScript and TypeScript for offline delivery.** Ship a signed Node package with continuous file checks, or turn a finite rule into a portable library of verified answers.
 
-[![Obv-Spar pricing playground showing a TypeScript formula and the customer price for six seats](.github/playground.png)](https://spartand0.github.io/OBV-Spar/)
+[![TypeScript checkout API alongside its signed V8 package](.github/playground.png)](https://spartand0.github.io/OBV-Spar/#project)
 
-## Your customer needs offline quotes
+## When the customer runs the server
 
-You sell team licenses for up to 20 people. Every fifth seat is free. Your customer runs their own server and cannot call your pricing API. They need a working `quote(seats)` function.
+The [checkout demo](https://spartand0.github.io/OBV-Spar/#project) bundles two TypeScript files into `module.v8`. The customer gets a binary cache, a Node loader, package metadata and a signed inventory. The loader checks the release before the first request. With `build --guard`, it also watches the files and runs background checks. A mismatch stops the Node process with status 78.
 
-[Try the pricing rule](https://spartand0.github.io/OBV-Spar/#playground). Tap **8** on the calculator to print an $84 quote. Move the slider from four seats to five. Both cost **$48**. Change the rate in TypeScript and watch all 20 prices rebuild. **View JS** opens the exact module you can download.
-
-With `--outcomes-only`, Obv-Spar evaluates each allowed input, emits a fresh lookup module and checks it against the original. You can ship the module without the formula, build tools or a runtime service. A minifier keeps the calculation in the code your customer receives.
-
-**Choose this when every answer can be public.** Customers can inspect all 20 prices and reproduce the behavior. Keep secrets, database queries and unrestricted inputs outside this module.
+Use the [guarded build](docs/guard.md) when you can pin the runtime and deploy to an immutable directory. Rebuild for each target. The cache remains inspectable and an administrator who controls the host can replace the local checks. Keep secrets outside the package.
 
 ## Quickstart
 
 ### Try it in your browser
 
-[Open the live playground](https://spartand0.github.io/OBV-Spar/#playground) and move the pricing slider. Edit the formula, then select **View JS** to inspect the result. The [advanced editor](https://spartand0.github.io/OBV-Spar/editor.html) has additional examples, policies, benchmarks and signed downloads. The browser runs the shared compiler via WebAssembly and checks the downloaded module in QuickJS. The app keeps pasted code on your device.
+[Inspect the release](https://spartand0.github.io/OBV-Spar/#project), compare the files and flip one bit in a temporary copy. The [editor](https://spartand0.github.io/OBV-Spar/editor.html) has runnable examples, policies, benchmarks and signed portable downloads. The browser runs the shared compiler via WebAssembly and checks the generated module in QuickJS. Pasted code stays on your device.
 
 You can also [build a Node module](https://spartand0.github.io/OBV-Spar/editor.html#node). Native dependencies run on the target host. Bundle mode keeps implementation logic visible. See the [playground guide](https://github.com/spartand0/OBV-Spar/tree/main/playground) for supported workflows.
 
@@ -89,7 +85,7 @@ Ship only `client/`. Give the verifier a trusted copy of `keys/verify.pem` separ
 
 ## Ship the answers. Keep the implementation.
 
-**Outcomes only** is available on `main` and in the [playground](https://spartand0.github.io/OBV-Spar/#playground). It builds a portable library from a finite input contract and verified public results. A build stops if it would require a public wrapper or an unapproved text result. You can require this mode again when verifying the signed release.
+**Outcomes only** is available on `main` and in the [playground](https://spartand0.github.io/OBV-Spar/editor.html). It builds a portable library from a finite input contract and verified public results. A build stops if it would require a public wrapper or an unapproved text result. You can require this mode again when verifying the signed release.
 
 [See the test](test/outcomes.test.cjs) that compiles three different implementations of the same rule in five configurations. Within each configuration, the module, package metadata, manifest and signature must all match byte for byte.
 
@@ -172,6 +168,7 @@ Grouping changes the API. Use `exact` when you need the original answers. Both o
 | Node library | `build --mode portable` | Minified CommonJS |
 | Node ES module | `build --mode portable --format esm` | Minified ESM |
 | Browser library | `build --mode portable --platform browser` | ES2022 module |
+| Pinned Node backend with live checks | `build --guard` | V8 cache and a loader that monitors the release |
 | Pinned Node runtime | `build --mode bytecode` (default) | V8 cache and a loader |
 | Existing framework build | `seal` | Original files and signed inventory |
 
@@ -190,7 +187,13 @@ Four optional editions add controls for specific deployment needs. Rust runs on 
 
 [Explore the policy format and limits](POLICY.md) · [Build a customer archive in CI](ci/README.md)
 
+## Adaptive builds and live integrity checks
+
+The [experimental Rust compiler](x/README.md) can compare selected JavaScript and native implementations on your own inputs during CI. The [offline guard](docs/guard.md) signs a CommonJS release, instruments each application module and monitors packaged files while the backend runs. A mismatch stops guarded processes. An unmodified copy still runs, and an administrator who controls execution can remove local checks.
+
 ## Measure it yourself
+
+Run `npm run bench:bytecode` in a source checkout to compare startup, throughput and latency across three builds of the same checkout API. The [raw measurements](playground/example/benchmark.json) include every round.
 
 With Rust, a linker and tar installed, run `npm run quick` from the checkout. It builds eight signed packages and compares each one with a reference across **122,880 TypeScript sensor inputs** or **147,456 JavaScript freight inputs**. It reports warmed call times, package sizes and build durations. Your workload determines the speed.
 

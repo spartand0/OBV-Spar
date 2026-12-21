@@ -19,6 +19,19 @@ cli=./node_modules/.bin/obv-spar
 node node_modules/obv-spar/examples/counterfactual/demo.cjs
 "$cli" init starter
 "$cli" keygen keys
+mkdir app
+printf '%s\n' "console.log(require('./lib'))" >app/main.js
+printf '%s\n' "module.exports = 'guarded'" >app/lib.js
+"$cli" guard app --entry main.js --out guarded --key keys/signing.pem >guard.json
+"$cli" verify-guard guarded --public-key keys/verify.pem --pin "$(node -p "require('./guard.json').pin")"
+test "$(node guarded/guard.cjs main.js)" = guarded
+printf '\n' >>guarded/app/lib.js
+status=0
+node guarded/app/main.js || status=$?
+test "$status" = 78
+"$cli" build app/main.js --guard --out monitored --key keys/signing.pem >/dev/null
+"$cli" verify monitored --guard --public-key keys/verify.pem
+test "$("$cli" run monitored --guard --public-key keys/verify.pem)" = guarded
 "$cli" build starter/index.ts --policy starter/policy.json --mode portable --key keys/signing.pem --out starter-client > starter.json
 "$cli" verify starter-client --public-key keys/verify.pem
 node -e 'require("node:assert/strict").deepEqual(require("./starter-client").quote(6),{cents:150})'

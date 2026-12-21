@@ -23,6 +23,7 @@ if (
       ' with --no-lazy --no-flush-bytecode and matching V8 settings. Rebuild for this target.',
   )
 }
+// LIVE_GUARD
 const cachedData = fs.readFileSync(__dirname + '/module.v8')
 if (crypto.createHash('sha256').update(cachedData).digest('hex') !== sha256)
   throw new Error('Obv-Spar bytecode checksum mismatch')

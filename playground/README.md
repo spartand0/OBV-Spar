@@ -1,12 +1,16 @@
 # Obv-Spar browser playground
 
-[Try the pricing rule](https://spartand0.github.io/OBV-Spar/) · [Advanced editor](https://spartand0.github.io/OBV-Spar/editor.html) · [Try a Node module](https://spartand0.github.io/OBV-Spar/editor.html#node)
+[Project demo](https://spartand0.github.io/OBV-Spar/) · [Advanced editor](https://spartand0.github.io/OBV-Spar/editor.html) · [Try a Node module](https://spartand0.github.io/OBV-Spar/editor.html#node)
 
-A customer needs offline prices for teams of 1 to 20 people. The example charges $12 per seat and gives every fifth seat away free. Tap **8** on the calculator for an $84 quote. The orange key replays the receipt. The slider controls the same seat count. Move from four to five seats and the total stays at $48. Edit the rate to rebuild automatically. **View JS** opens the actual module and lets you download it. The client can read every price.
+## Compare a project with its release
 
-Pause the animation with the round button next to the calculator. The page honors reduced motion. You can also tab to the keypad, move between keys with the arrow keys and select one with Enter.
+The homepage pairs a [TypeScript checkout API](example/src) with its signed [guarded V8 package](../docs/guard.md). Download either ZIP and choose **Run locally** for the launch commands. The hex viewer reads the same `module.v8` bytes as the ZIP. Its `index.cjs` loader verifies the release on startup and monitors the directory while the API runs. A mismatch exits the Node process with status 78. The browser test only changes a temporary copy.
 
-The simple playground expects a synchronous function named `quote` that takes one integer from 1 through 20 and returns a number. Each edit replaces the previous result once the compiler verifies the new module. Use the advanced editor for other contracts.
+The download targets the build host's Node version, platform, CPU architecture and V8 settings. Rebuild for each deployment target. The editor produces portable JavaScript in the browser. See [delivery formats](../README.md#pick-a-delivery-format) for the differences.
+
+The chart uses [measured results](example/benchmark.json) for the checkout API. Run `npm run bench:bytecode` from the repository root to repeat the comparison. It tests bundled JavaScript, plain bytecode and guarded bytecode in rotating order. The larger backend described below the chart used Obv-Spar X in a separate experiment.
+
+## Browser editor
 
 The editors run on CodeMirror. A dedicated worker runs esbuild and the same Rust layout compiler as the CLI via WebAssembly. Each source and client module has a separate QuickJS context with time and memory limits. Pasted programs have no host callbacks for DOM, networking, Node APIs or file access. The application uses local dependencies and makes no upload request for your code. Treat the playground as a demo and use synthetic inputs. Inspect any downloads before executing them outside the interpreter.
 
@@ -24,7 +28,9 @@ python3 -m http.server 4167 --bind 127.0.0.1 --directory playground/dist
 
 Open [localhost](http://localhost:4167). The service worker caches public application assets on HTTPS. To exercise offline mode locally, open [the offline preview](http://localhost:4167/?offline). It never stores playground drafts. A plain local preview starts without registering a worker so development changes can appear on reload.
 
-With Google Chrome available, `npm --prefix playground test` starts a temporary web server and checks the browser, including offline reload and a ZIP verified with the CLI. Set `PLAY_URL` to test a deployed site. The Pages workflow publishes only `playground/dist` from main after passing browser tests.
+With Google Chrome available, `npm --prefix playground test` starts a temporary web server, compares the displayed bytes with the downloaded binary, verifies the signed package, runs both checkout APIs, changes a byte on disk while the guarded server is running and checks offline reload. Use the same Node runtime for the build and tests. Set `PLAY_URL` to test a deployed site without executing its checkout downloads. The Pages workflow publishes only `playground/dist` from main after passing browser tests.
+
+Each site build [generates a V8 package](example/bytecode.mjs) for its own Node runtime using a temporary in-memory signing key. Only the public key goes into the download. For production, obtain verification material through a trusted channel.
 
 ## In the advanced editor
 

@@ -2,36 +2,28 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f9f8f4" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#fcfbf6" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'self';script-src 'self';style-src 'self' 'unsafe-inline';img-src 'self' data:;object-src 'none';base-uri 'none';form-action 'none'"
     />
-    <title>Obv-Spar · Ship the answers. Keep the formula.</title>
+    <title>Obv-Spar · Offline builds for JavaScript and TypeScript</title>
     <meta
       name="description"
-      content="Build a JavaScript module that works offline without shipping the original pricing function. Try a TypeScript rule and inspect exactly what the customer gets."
-    />
-    <meta
-      property="og:title"
-      content="Obv-Spar · An offline compiler for JavaScript and TypeScript"
-    />
-    <meta
-      property="og:image"
-      content="https://raw.githubusercontent.com/spartand0/OBV-Spar/main/.github/playground.png"
+      content="Compare a TypeScript project with its signed Node.js release. Inspect the generated files, test a one-byte change and see measured backend performance."
     />
     <link rel="icon" href="mark.svg" />
     <link
       rel="preload"
-      href="inter.woff2"
+      href="manrope.woff2"
       as="font"
       type="font/woff2"
       crossorigin
     />
     <link
       rel="preload"
-      href="serif.woff2"
+      href="inter.woff2"
       as="font"
       type="font/woff2"
       crossorigin
@@ -40,284 +32,335 @@
   </head>
   <body>
     <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <symbol id="mark" viewBox="0 0 100 100">
+      <symbol id="logo" viewBox="0 0 100 100">
         <path
           d="M47 7 8 29v43l22 13 46-73M53 93 92 71V28L70 15 24 88"
-          fill="none"
-          stroke="currentColor"
-          stroke-linejoin="round"
           stroke-width="13"
         />
       </symbol>
-      <symbol id="right" viewBox="0 0 24 24">
-        <path d="M4 12h16m-7-7 7 7-7 7" />
-      </symbol>
-      <symbol id="arrow" viewBox="0 0 24 24">
+      <symbol id="external" viewBox="0 0 24 24">
         <path d="M5 19 19 5M7 5h12v12" />
       </symbol>
-      <symbol id="tick" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" /></symbol>
+      <symbol id="terminal" viewBox="0 0 24 24">
+        <path d="m4 5 7 7-7 7m9 0h7" />
+      </symbol>
+      <symbol id="bars" viewBox="0 0 24 24">
+        <path d="M5 20v-7m7 7V4m7 16V9" />
+      </symbol>
+      <symbol id="down" viewBox="0 0 24 24">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" />
+      </symbol>
+      <symbol id="folder" viewBox="0 0 32 28">
+        <path d="M2 22V6q0-3 3-3h7l4 4h10q3 0 3 3v13H2Z" fill="#f7a83c" />
+        <path
+          d="M2 23 4 12q.3-2 2.4-2H29q2 0 1.6 2.6L28 24q-.3 1-2 1H4q-2 0-2-2Z"
+          fill="#ffcf58"
+        />
+      </symbol>
+      <symbol id="box" viewBox="0 0 32 32">
+        <path d="m2 9 14-7 14 7v15l-14 7-14-7Z" fill="#c3adff" />
+        <path d="m16 16 14-7v15l-14 7Z" fill="#9175ef" />
+        <path d="m2 9 14 7m-7-10 14 7v5l3-1.5V11l-14-7" fill="#fdf8ff" />
+      </symbol>
+      <symbol id="arrow" viewBox="0 0 24 24">
+        <path d="M3 12h17m-7-7 7 7-7 7" />
+      </symbol>
+      <symbol id="check" viewBox="0 0 24 24">
+        <path d="m4 12 5 5 11-11" />
+      </symbol>
+      <symbol id="shield" viewBox="0 0 24 24">
+        <path d="M3 6 12 2l9 4v5c0 5-4 9-9 11-5-2-9-6-9-11Z" />
+        <path d="m8.5 12 2.5 2.5 5-5" />
+      </symbol>
+      <symbol id="copy" viewBox="0 0 24 24">
+        <rect x="8" y="8" width="13" height="13" rx="2" />
+        <path d="M16 5V4q0-2-2-2H4Q2 2 2 4v10q0 2 2 2h1" />
+      </symbol>
+      <symbol id="close" viewBox="0 0 24 24">
+        <path d="m6 6 12 12M18 6 6 18" />
+      </symbol>
     </svg>
     <header>
       <div class="wrap nav">
-        <a href="./" class="brand"
-          ><svg aria-hidden="true"><use href="#mark" /></svg>Obv-Spar</a
+        <a class="brand" href="./"
+          ><svg aria-hidden="true"><use href="#logo" /></svg>Obv-Spar</a
         >
-        <nav aria-label="Main">
-          <a href="#playground">Playground</a><a href="#how">How it works</a
-          ><a
-            class="docs"
+        <nav aria-label="Main" id="links">
+          <a href="#project">Project demo</a>
+          <a href="#how">How it works</a>
+          <a href="#benchmarks">Benchmarks</a>
+          <a
             href="https://github.com/spartand0/OBV-Spar/blob/main/docs/guide.md"
-            >Docs <svg><use href="#arrow" /></svg
+            >Docs<svg><use href="#external" /></svg
           ></a>
         </nav>
-        <a class="github" href="https://github.com/spartand0/OBV-Spar"
-          ><svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-            stroke="none"
-          >
-            <path
-              d="M12 .7a11.5 11.5 0 0 0-3.64 22.4c.57.1.78-.24.78-.55v-2.1c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.02 1.76 2.69 1.25 3.34.96.1-.74.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.69 0-1.25.45-2.29 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .96-.31 3.16 1.18a11 11 0 0 1 5.75 0c2.19-1.49 3.15-1.18 3.15-1.18.63 1.59.24 2.76.12 3.05.73.81 1.17 1.84 1.17 3.09 0 4.42-2.69 5.4-5.25 5.68.41.36.78 1.06.78 2.15v3.08c0 .31.21.66.79.55A11.5 11.5 0 0 0 12 .7Z"
-            /></svg
-          >GitHub</a
+        <a
+          class="git"
+          href="https://github.com/spartand0/OBV-Spar"
+          aria-label="Star Obv-Spar on GitHub"
         >
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path
+              stroke="none"
+              fill="currentColor"
+              d="M12 .7a11.5 11.5 0 0 0-3.64 22.4c.57.1.78-.24.78-.55v-2.1c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.02 1.76 2.69 1.25 3.34.96.1-.74.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.44-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .96-.31 3.16 1.18a11 11 0 0 1 5.75 0c2.19-1.49 3.15-1.18 3.15-1.18.63 1.59.24 2.76.12 3.05.73.81 1.17 1.84 1.17 3.1 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.15v3.08c0 .31.21.66.79.55A11.5 11.5 0 0 0 12 .7Z"
+            />
+          </svg>
+          <span>Star on GitHub</span>
+        </a>
+        <button
+          id="menu"
+          aria-label="Navigation"
+          aria-controls="links"
+          aria-expanded="false"
+        >
+          <svg viewBox="0 0 24 24"><path d="M3 7h18M3 12h18M3 17h18" /></svg>
+        </button>
       </div>
     </header>
     <main class="wrap">
-      <section class="intro">
-        <div class="opening">
-          <div class="eyebrow">
-            <i></i> JavaScript &amp; TypeScript compiler
-          </div>
+      <section class="hero">
+        <div class="pitch">
           <h1>
-            Ship the answers.<br /><em
-              >Keep the
-              <span class="inked"
-                >formula.<svg
-                  class="stroke"
-                  viewBox="0 0 248 21"
+            Ship your app.<br /><span
+              >Keep your
+              <span class="ink"
+                >logic.<svg
+                  viewBox="0 0 218 22"
                   preserveAspectRatio="none"
                   aria-hidden="true"
                 >
-                  <path
-                    pathLength="1"
-                    d="M3 15Q94 -1 242 6Q129 6 51 18"
-                  /></svg></span
-            ></em>
+                  <path d="M4 16Q84 -4 213 10Q126 6 45 19" /></svg></span
+            ></span>
           </h1>
           <p>
-            A customer needs offline quotes for teams of 1 to 20 people.
-            Obv-Spar runs your pricing rule in CI and builds a JavaScript module
-            from those 20 prices.
+            Compile your JavaScript or TypeScript backend into a signed V8
+            package. Run it offline and check for file changes while it serves
+            requests.
           </p>
           <div class="actions">
-            <a class="button" href="#playground"
-              >Try the playground <svg><use href="#right" /></svg
-            ></a>
-            <a href="#how" class="learn"
-              >How it works <svg><use href="#right" /></svg
-            ></a>
-          </div>
-        </div>
-        <div class="illustration">
-          <!-- machine -->
-          <button
-            id="motion"
-            aria-label="Pause calculator animation"
-            title="Pause calculator animation"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M8 6v12m8-12v12" />
-            </svg>
-          </button>
-        </div>
-      </section>
-      <section id="playground" aria-labelledby="tryHeading">
-        <div class="section-head">
-          <div>
-            <h2 id="tryHeading">Try the pricing rule</h2>
-            <p>
-              Every fifth seat is free. Edit the rate or move the slider to see
-              what the customer pays.
-            </p>
-          </div>
-          <a class="editorLink" href="./editor.html"
-            >Advanced editor <svg><use href="#arrow" /></svg
-          ></a>
-        </div>
-        <div class="demo">
-          <section class="source">
-            <div class="panel-head">
-              <div>
-                <b class="file">TS</b><strong>pricing.ts</strong
-                ><span class="sub">Your build</span>
-              </div>
-              <button id="restore" title="Restore original pricing rule">
-                <svg viewBox="0 0 24 24">
-                  <path d="M3 12a9 9 0 1 1 2.64 6.36M3 4v8h8" /></svg
-                >Reset
-              </button>
-            </div>
-            <div id="rule"></div>
-            <span class="transfer" aria-hidden="true"
-              ><svg><use href="#right" /></svg
-            ></span>
-          </section>
-          <section class="customer">
-            <div class="panel-head">
-              <div>
-                <svg viewBox="0 0 24 24" class="box">
-                  <path
-                    d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"
-                  /></svg
-                ><strong>Customer’s server</strong>
-              </div>
-              <button id="inspect" class="inspect" disabled>
-                View JS <svg><use href="#arrow" /></svg>
-              </button>
-            </div>
-            <div class="quote">
-              <div class="total">
-                <label for="seats"
-                  ><span id="seatCount">6</span>
-                  <span id="unit">seats</span></label
-                ><output for="seats" id="amount">…</output>
-              </div>
-              <input
-                type="range"
-                min="1"
-                max="20"
-                id="seats"
-                value="6"
-                aria-label="Number of seats"
-              />
-              <div class="bounds"><span>1 seat</span><span>20 seats</span></div>
-            </div>
-          </section>
-          <div class="feedback">
-            <div id="status" role="status">Starting the local compiler…</div>
-            <span class="private"
-              ><svg viewBox="0 0 24 24">
-                <rect x="5" y="10" width="14" height="11" rx="2" />
-                <path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg
-              >Code stays in your browser</span
+            <a class="btn primary" href="./editor.html"
+              ><svg><use href="#terminal" /></svg>Open playground</a
+            >
+            <a class="btn secondary" href="#benchmarks"
+              ><svg><use href="#bars" /></svg>View benchmarks</a
             >
           </div>
+        </div>
+        <div class="art"><!-- compiler --></div>
+      </section>
+      <section id="project" aria-label="Compare input and output projects">
+        <div class="pair">
+          <article id="input">
+            <div class="head">
+              <svg class="fileBadge"><use href="#folder" /></svg>
+              <h2>Input project</h2>
+              <button class="grab" aria-label="Download input project ZIP">
+                <svg><use href="#down" /></svg><span>Download</span>
+              </button>
+            </div>
+            <div class="workspace">
+              <div class="tree" role="group" aria-label="Input files"></div>
+              <div class="reader">
+                <div class="filebar">
+                  <strong></strong
+                  ><button class="copy" aria-label="Copy input file">
+                    <svg><use href="#copy" /></svg>
+                  </button>
+                </div>
+                <pre tabindex="0" aria-label="Input code"></pre>
+              </div>
+            </div>
+          </article>
+          <div class="linker" aria-hidden="true">
+            <span
+              ><svg><use href="#arrow" /></svg
+            ></span>
+          </div>
+          <article id="output">
+            <div class="head">
+              <svg class="fileBadge"><use href="#box" /></svg>
+              <h2>Output project</h2>
+              <span class="guardBadge"
+                ><svg aria-hidden="true"><use href="#shield" /></svg>Guarded
+                V8</span
+              >
+              <button
+                class="grab"
+                aria-label="Download signed output project ZIP"
+              >
+                <svg><use href="#down" /></svg><span>Download</span>
+              </button>
+            </div>
+            <div class="workspace">
+              <div class="tree" role="group" aria-label="Output files"></div>
+              <div class="reader">
+                <div class="filebar">
+                  <strong></strong><span id="fileSize"></span>
+                  <button class="copy" aria-label="Copy output file">
+                    <svg><use href="#copy" /></svg>
+                  </button>
+                </div>
+                <pre tabindex="0" aria-label="Output code"></pre>
+              </div>
+            </div>
+          </article>
         </div>
         <noscript
-          >Enable JavaScript to run the example in your browser.</noscript
+          >Enable JavaScript to open the project files and download the
+          example.</noscript
         >
-      </section>
-      <section id="how" aria-labelledby="howHeading">
-        <div class="explain">
-          <div class="eyebrow"><i></i> How it works</div>
-          <h2 id="howHeading">From your build to <em>their server.</em></h2>
-          <p>
-            Your customer has root access. They can read every file you deliver.
-            Running the original function during your build lets you leave it
-            off their server.
-          </p>
-          <a
-            href="https://github.com/spartand0/OBV-Spar/blob/main/POLICY.md#outcomes-only"
-            >Read the build guide <svg><use href="#arrow" /></svg
-          ></a>
+        <div class="exampleNotes">
+          <div>
+            <h3>Checkout API <span id="buildLabel"></span></h3>
+            <p>
+              Both TypeScript files compile into <code>module.v8</code>. The
+              preview shows its exact bytes in hex. The <code>index.cjs</code>
+              loader verifies the package at startup and watches the release
+              directory while the API runs.
+            </p>
+          </div>
+          <button id="run" class="btn secondary">
+            <svg><use href="#terminal" /></svg>Run locally
+          </button>
         </div>
-        <ol>
-          <li>
-            <h3>Choose the inputs.</h3>
-            <p>
-              You declare which calls you support. Here,
-              <code>quote(6)</code> is valid. The delivered module rejects
-              <code>quote(21)</code>.
-            </p>
-          </li>
-          <li>
-            <h3>Calculate every price in CI.</h3>
-            <p>
-              Obv-Spar runs your function on every allowed input. It builds a
-              new lookup module from those prices and checks each answer against
-              the original.
-            </p>
-          </li>
-          <li>
-            <h3>Deliver a working function.</h3>
-            <p>
-              Your customer calls <code>quote(seats)</code> locally. They need
-              no API connection or compiler. The lookup and all 20 prices are
-              visible to them.
-            </p>
-          </li>
-        </ol>
+        <dialog id="instructions" aria-labelledby="runHeading">
+          <button id="close" aria-label="Close instructions">
+            <svg><use href="#close" /></svg>
+          </button>
+          <h2 id="runHeading">Run the checkout API</h2>
+          <p>
+            Unzip the output and open its folder. This build requires
+            <b id="runTarget"></b> with compatible V8 settings. For other
+            targets, rebuild from the input with
+            <code>obv-spar build --guard</code>.
+          </p>
+          <pre><code id="runCommand"></code></pre>
+          <p>
+            Open the URL printed in your terminal. One member and one coupon
+            should return <code>{"percent":20}</code>. Press Ctrl+C to stop the
+            server.
+          </p>
+          <p>
+            To compare with the input, unzip it in a separate folder and run the
+            source there.
+          </p>
+          <pre><code>node --experimental-strip-types src/server.ts</code></pre>
+          <button id="getRelease" class="btn primary">
+            <svg><use href="#down" /></svg>Download output ZIP
+          </button>
+        </dialog>
       </section>
-      <section class="fit" aria-labelledby="why">
-        <h2 id="why">Is it right for your project?</h2>
-        <details open>
-          <summary>Why choose it over a minifier?</summary>
+      <section class="lesson" id="how">
+        <div>
+          <h2>What stays private?</h2>
           <p>
-            Minification shortens a program while keeping its logic in the
-            delivered file. With <code>--outcomes-only</code>, Obv-Spar builds
-            new code from the allowed inputs and results. A formula and a
-            handwritten table can produce byte-for-byte identical packages.
+            Your customer gets the compiled API. The original TypeScript files
+            stay in your repository. The loader, package metadata and signed
+            file list are readable.
+          </p>
+          <p>
+            A server owner can inspect the bytecode, reproduce the discounts or
+            replace local checks. Keep secrets outside the release.
+          </p>
+        </div>
+        <aside>
+          <div class="demoTitle">
+            <svg><use href="#shield" /></svg>
+            <h3>Change one byte</h3>
+          </div>
+          <p>
+            Try changing <code>module.v8</code>. Your browser checks a temporary
+            copy against the signed manifest.
+          </p>
+          <div class="verifyline">
+            <code>module.v8</code><span id="size"></span>
+          </div>
+          <div id="integrity" role="status">Checking the signature…</div>
+          <button class="btn secondary" id="tamper" disabled>
+            Flip one bit
+          </button>
+          <small>
+            The downloaded API watches for changes and rechecks every file in
+            the background. When it detects a mismatch, the Node process exits
+            with status 78.
+          </small>
+        </aside>
+      </section>
+      <section id="benchmarks">
+        <div class="benchIntro">
+          <h2>How fast does it run?</h2>
+          <p>
+            The checkout API took about <b>0.14 ms per request</b> at the median
+            in all three builds. Guarded V8 took about 28 ms longer to start
+            than bundled JavaScript. Throughput varied across runs.
+          </p>
+        </div>
+        <div class="bench">
+          <div id="metrics" role="group" aria-label="Choose a benchmark metric">
+            <button aria-pressed="true">Throughput <b>req/s</b></button>
+            <button aria-pressed="false">Typical latency <b>p50</b></button>
+            <button aria-pressed="false">Slow requests <b>p95</b></button>
+            <button aria-pressed="false">Startup time <b>ms</b></button>
+          </div>
+          <div
+            class="figure"
+            role="group"
+            aria-live="polite"
+            aria-label="Benchmark comparison"
+          >
+            <h3 id="measure"></h3>
+            <div class="row">
+              <span>Bundled JavaScript</span><strong></strong>
+            </div>
+            <div class="bar"></div>
+            <div class="row"><span>V8 bytecode</span><strong></strong></div>
+            <div class="bar plain"></div>
+            <div class="row"><span>Guarded V8</span><strong></strong></div>
+            <div class="bar tuned"></div>
+            <p id="interpretation"></p>
+          </div>
+        </div>
+        <details>
+          <summary>Test conditions and trade-offs</summary>
+          <p>
+            We built the same TypeScript API three ways on macOS arm64 with Node
+            22.14.0. Eight local clients sent 786,432 timed requests per build
+            across 12 rounds. Each round started a new process, warmed it up
+            with 4,096 requests and checked all four discount cases. We rotated
+            the launch order and report the median of each metric across rounds.
+          </p>
+          <p>
+            The V8 builds use the required Node flags. Startup includes
+            launching Node and waiting for the API to listen. Run
+            <code>npm run bench:bytecode</code> in the repository to repeat the
+            test on your hardware.
           </p>
         </details>
         <details>
-          <summary>Which code can I use?</summary>
+          <summary>What about a larger backend?</summary>
           <p>
-            Start with one deterministic function that has a finite list of
-            inputs, such as shipping rates, discount tiers or feature
-            eligibility. Keep database queries, network calls and open-ended
-            inputs in the surrounding application. An ordinary bundle can still
-            contain your implementation.
+            In a separate trial, the Obv-Spar X adaptive compiler and guard ran
+            on a 1,339-module backend. It verified 31,823 files at startup.
+            Median throughput rose from 2,784 to 3,726 requests per second,
+            while startup rose from 2.91 to 3.84 seconds.
           </p>
-        </details>
-        <details>
-          <summary>What can a customer with root access recover?</summary>
           <p>
-            They can read the entire lookup, copy its behavior and infer a
-            plausible formula. Keep credentials and sensitive outputs out of the
-            module. This mode makes sense when the answers are safe to share and
-            the original implementation matters.
-          </p>
-        </details>
-        <details>
-          <summary>What if several private rules disagree?</summary>
-          <p>
-            Obv-Spar can stop at the first difference or, if you explicitly
-            allow a new public API, find common categories such as low, medium
-            and high. Try <code>npm run demo:counterfactuals</code> in a
-            checkout to see what 256 different rules can agree on.
-            <a
-              href="https://github.com/spartand0/OBV-Spar/blob/main/POLICY.md#counterfactuals"
-              >See the example</a
-            >
+            That trial also used a native similarity function and cached version
+            metadata. It covered four GET routes, local MongoDB and synthetic
+            data. Those results reflect all the changes together.
           </p>
         </details>
       </section>
     </main>
     <footer class="wrap">
-      <span>Obv-Spar</span
-      ><a href="https://github.com/spartand0/OBV-Spar#quickstart">Quickstart</a
+      <a class="brand" href="./"
+        ><svg><use href="#logo" /></svg>Obv-Spar</a
       ><a href="./editor.html">Advanced editor</a
-      ><a href="licenses.txt">Licenses</a>
+      ><a href="https://github.com/spartand0/OBV-Spar#quickstart">Quickstart</a
+      ><a href="./licenses.txt">Licenses</a>
     </footer>
-    <dialog id="delivery" aria-labelledby="deliveryTitle">
-      <div class="panel-head">
-        <strong id="deliveryTitle">What ships</strong
-        ><button id="dismiss" aria-label="Close">✕</button>
-      </div>
-      <p>
-        This is the actual module the slider calls. It contains all 20 prices.
-        Anyone with the file can copy them.
-      </p>
-      <pre id="clientCode" tabindex="0"></pre>
-      <button class="button" id="save">
-        Download index.mjs
-        <svg viewBox="0 0 24 24">
-          <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" />
-        </svg>
-      </button>
-    </dialog>
-    <script src="home.js" type="module"></script>
+    <div id="note" role="status"></div>
+    <script type="module" src="home.js"></script>
   </body>
 </html>

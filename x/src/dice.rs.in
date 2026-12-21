@@ -1,0 +1,28 @@
+// Compare UTF-16 code units to preserve JavaScript substring behavior.
+// Case conversion, whitespace normalization and short inputs stay in JS.
+extern "C" {
+    fn napi_get_value_string_utf16(env:Handle, value:Handle, buf:*mut u16, size:usize, written:*mut usize)->i32;
+}
+let mut grams = [Vec::new(),Vec::new()];
+for i in 0..2 {
+    let mut size=0;
+    if argc < 2 || napi_get_value_string_utf16(env,args[i],null_mut(),0,&mut size)!=0 || size < 2 {
+        napi_throw_type_error(env,null_mut(),c"expected two strings of length >= 2".as_ptr());
+        return null_mut();
+    }
+    let mut chars=vec![0u16;size+1];
+    check!(napi_get_value_string_utf16(env,args[i],chars.as_mut_ptr(),chars.len(),&mut size));
+    let mut v:Vec<u32>=chars[..size].windows(2).map(|p|((p[0] as u32)<<16)|p[1] as u32).collect();
+    v.sort_unstable();
+    grams[i]=v;
+}
+let [x,y]=grams;
+let (mut i,mut j,mut common)=(0,0,0usize);
+while i<x.len() && j<y.len(){
+    match x[i].cmp(&y[j]){
+        std::cmp::Ordering::Less=>i+=1,
+        std::cmp::Ordering::Greater=>j+=1,
+        std::cmp::Ordering::Equal=>{common+=1;i+=1;j+=1;}
+    }
+}
+check!(napi_create_double(env,2.0*common as f64/(x.len()+y.len()) as f64,&mut out));

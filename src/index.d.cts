@@ -75,6 +75,8 @@ export interface Assessment {
 }
 export interface BuildOptions extends OutputOptions {
   mode?: 'portable' | 'bytecode'
+  /** Monitor the signed bytecode directory. A mismatch stops the host process. */
+  guard?: boolean
   platform?: 'node' | 'browser'
   format?: 'cjs' | 'esm'
   keepNames?: boolean
@@ -108,6 +110,7 @@ export interface Manifest {
     tag: number
   } | null
   mode: 'portable' | 'bytecode' | 'tree'
+  integrity?: 'continuous'
   files: Record<string, string>
   edition?: 'A' | 'B' | 'C' | 'D'
   outcomesOnly?: true
@@ -134,10 +137,34 @@ export function build(options: BuildOptions): Promise<Manifest>
 export function verify(
   dir: string,
   publicKey: Key,
-  expected?: { customer?: string; pin?: string; outcomesOnly?: true },
+  expected?: {
+    customer?: string
+    pin?: string
+    outcomesOnly?: true
+    guard?: true
+  },
 ): Manifest
 export function keygen(dir: string): void
 export function seal(options: OutputOptions): Manifest
+export function guard(
+  options: OutputOptions & { entries: string[]; dependencies?: string },
+): {
+  modules: number
+  files: number
+  pin: string
+  launcher: string
+}
+export function verifyGuarded(
+  dir: string,
+  key: Key,
+  options?: { pin?: string },
+): {
+  format: 1
+  mode: 'guard'
+  entries: string[]
+  modules: number
+  files: Record<string, string | null>
+}
 export const flags: readonly string[]
 export function archive(options: {
   entry: string
